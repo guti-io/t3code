@@ -2,6 +2,8 @@
 // The tone rule and the off-grid rule mirror the harness's own client (src/web/gridTone.ts and
 // src/web/offGridTickets.ts in guti-io/workflow-harness), so a card reads the same in both places.
 
+import * as Schema from "effect/Schema";
+
 export const HARNESS_STAGES = [
   "triage",
   "implement",
@@ -15,47 +17,48 @@ export const HARNESS_STAGES = [
 
 export type HarnessStage = (typeof HARNESS_STAGES)[number];
 
-export interface HarnessBlocker {
-  readonly repo: string;
-  readonly issueId: string;
-  readonly title: string;
-  readonly url: string;
-}
+const HarnessBlockerSchema = Schema.Struct({
+  repo: Schema.String,
+  issueId: Schema.String,
+  title: Schema.String,
+  url: Schema.String,
+});
 
-export interface HarnessBoardCard {
-  readonly repo: string;
-  readonly issueId: string;
-  readonly title: string;
-  readonly url: string;
-  readonly labels: ReadonlyArray<string>;
-  readonly assignees: ReadonlyArray<string>;
-  readonly stage: HarnessStage;
-  readonly ready: boolean;
-  readonly paired: boolean;
-  readonly conflict: string | null;
-  readonly blockedBy: ReadonlyArray<HarnessBlocker>;
-  readonly session: { readonly state: "running" | "idle" | "finished" | "resumable" } | null;
-  readonly claimedWithoutSession: boolean;
-  readonly subIssues: { readonly total: number; readonly completed: number } | null;
-}
+const HarnessBoardCardSchema = Schema.Struct({
+  repo: Schema.String,
+  issueId: Schema.String,
+  title: Schema.String,
+  url: Schema.String,
+  labels: Schema.Array(Schema.String),
+  assignees: Schema.Array(Schema.String),
+  stage: Schema.Literals(HARNESS_STAGES),
+  ready: Schema.Boolean,
+  paired: Schema.Boolean,
+  conflict: Schema.NullOr(Schema.String),
+  blockedBy: Schema.Array(HarnessBlockerSchema),
+  session: Schema.NullOr(
+    Schema.Struct({ state: Schema.Literals(["running", "idle", "finished", "resumable"]) }),
+  ),
+  claimedWithoutSession: Schema.Boolean,
+  subIssues: Schema.NullOr(Schema.Struct({ total: Schema.Number, completed: Schema.Number })),
+});
 
-export interface HarnessBoard {
-  readonly cards: ReadonlyArray<HarnessBoardCard>;
-  readonly issueReferencePrefixes: Readonly<Record<string, string>>;
-}
+/** The fields of the harness's `GET /api/board` this page uses. */
+export const HarnessBoardSchema = Schema.Struct({
+  cards: Schema.Array(HarnessBoardCardSchema),
+  issueReferencePrefixes: Schema.Record(Schema.String, Schema.String),
+});
+
+export type HarnessBoardCard = typeof HarnessBoardCardSchema.Type;
+export type HarnessBoard = typeof HarnessBoardSchema.Type;
 
 export type CardTone = "ready" | "ready-paired" | "in-flight" | "claimed" | "blocked" | "held";
 
 export type CardGroup = "in-progress" | "ready" | "blocked" | "held";
 
 export type CardStatus =
-  | "running"
-  | "idle"
-  | "finished"
-  | "resumable"
-  | "claimed"
-  | "ready"
-  | "ready-paired";
+  | NonNullable<HarnessBoardCard["session"]>["state"]
+  | Extract<CardTone, "claimed" | "ready" | "ready-paired">;
 
 export interface BoardCardView {
   readonly key: string;
@@ -122,9 +125,14 @@ function isOffGrid(card: HarnessBoardCard, reposWithMap: ReadonlySet<string>): b
   );
 }
 
-function reference(board: HarnessBoard, from: string, repo: string, issueId: string): string {
-  const prefix = board.issueReferencePrefixes[repo] ?? "#";
-  return repo === from ? `${prefix}${issueId}` : `${repo}${prefix}${issueId}`;
+function reference(
+  board: HarnessBoard,
+  fromRepo: string,
+  issue: { readonly repo: string; readonly issueId: string },
+): string {
+  const prefix = board.issueReferencePrefixes[issue.repo] ?? "#";
+  const local = `${prefix}${issue.issueId}`;
+  return issue.repo === fromRepo ? local : `${issue.repo}${local}`;
 }
 
 function toView(board: HarnessBoard, card: HarnessBoardCard): BoardCardView {
@@ -132,7 +140,7 @@ function toView(board: HarnessBoard, card: HarnessBoardCard): BoardCardView {
   return {
     key: `${card.repo}#${card.issueId}`,
     repo: card.repo,
-    reference: reference(board, card.repo, card.repo, card.issueId),
+    reference: reference(board, card.repo, card),
     title: card.title,
     url: card.url,
     stage: card.stage === "unclassified" && card.labels.includes("spec") ? "spec" : card.stage,
@@ -140,12 +148,12 @@ function toView(board: HarnessBoard, card: HarnessBoardCard): BoardCardView {
     tone: cardTone,
     status: status(card, cardTone),
     blockers: card.blockedBy.map((blocker) => ({
-      reference: reference(board, card.repo, blocker.repo, blocker.issueId),
+      reference: reference(board, card.repo, blocker),
       title: blocker.title,
       url: blocker.url,
     })),
     tickets:
-      card.subIssues && card.subIssues.total > 0
+      card.labels.includes("spec") && card.subIssues && card.subIssues.total > 0
         ? { closed: card.subIssues.completed, total: card.subIssues.total }
         : null,
   };
@@ -153,7 +161,7 @@ function toView(board: HarnessBoard, card: HarnessBoardCard): BoardCardView {
 
 function matches(card: HarnessBoardCard, view: BoardCardView, needle: string): boolean {
   if (needle === "") return true;
-  return `${card.title} ${view.reference} ${card.issueId}`.toLowerCase().includes(needle);
+  return `${view.title} ${view.reference} ${card.issueId}`.toLowerCase().includes(needle);
 }
 
 export function boardView(board: HarnessBoard, filter: BoardFilter): BoardView {

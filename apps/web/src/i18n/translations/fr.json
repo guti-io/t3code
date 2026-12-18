@@ -6772,6 +6772,7 @@
   "6e63446be265174c": "Ouvrir les tickets",
   "c239ef746faef305": "Utiliser T3 Code dans une autre app (MCP)",
   "c4a57796810f295b": "Ouvrir les workflows",
+  "85409ca587990be9": "Open board",
   "cb786d50180baabf": "Ouvrir l’utilisation",
   "43bf8f748f083289": "Activer la zone de travail suivante",
   "b67bb846c01caafa": "Activer la zone de travail précédente",
@@ -9457,11 +9458,12 @@
   "6b6bfac9087b00c8": "Decompose",
   "d78c25db3cb329d1": "Implement",
   "d89769dac923dd3d": "Implement spec",
-  "8b9a39a233072202": "Map",
-  "e6a26e148e451b3e": "Decision",
+  "961930ec6a50db0f": "Map",
+  "479d3922727cd278": "Decision",
   "ac06012a8f5ac20b": "Held for a human",
   "9561b8cff4ed7524": "No stage",
   "12630a8605a96d14": "Spec",
+  "4b6b5df3c9cb4ec5": "Ready",
   "5454d76342c120d7": "Human held",
   "a14cd05459c6a7aa": "Board breadcrumb",
   "2a53b285aa283117": [
@@ -9475,6 +9477,8 @@
   "b62e3e2acbd7ee75": "Held for a human",
   "c16428509d6110d8": "Search cards",
   "9f6c523d5c8281ea": "In progress",
+  "02c1eb181c65ad20": "Ready",
+  "f1c891fee1199a6a": "Blocked",
   "4ece402ab42212cd": [["seconds"], " s"],
   "8e4c1631604e90ae": [["minutes"], " min ", ["seconds"], " s"],
   "bd43ef78050fc7b2": [["hours"], " h ", ["minutes"], " min"],
@@ -10580,13 +10584,26 @@
     " tickets closed"
   ],
   "bd815cb2b14ebac4": "Reading the harness board…",
-  "3706fe0a3966ce1a": [
+  "331e10a50fa107f2": [
+    "The harness at ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " sent a board this page can't read. Update the fork to match the harness."
+  ],
+  "762452d00755d0c5": [
     "Can't reach the harness at ",
     {
       "i": 1,
       "v": "v"
     },
-    ". Check that it is running and lists this page's address in HARNESS_ALLOWED_ORIGINS."
+    ". Check that it is running and lists this page's address in ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
   ],
   "dbad91ad4cf6f8e4": "Board",
   "3ec95125ff90f5aa": [
@@ -13864,7 +13881,9 @@
   "809ad4bcb44ffae0": "Réécrire le guide",
   "9cafaac53d033b63": "Autoriser les modifications des mainteneurs",
   "d1def024f139f121": "Prête pour la revue",
+  "749f220ecd5e1e67": "Stopped",
   "ab8be6c842f2c9f7": "Ready to start",
+  "a767505e62b8b5a1": [["reference"], " ", ["title"], ": ", ["tone"]],
   "5a5b5cef22274c05": "Convertir en brouillon",
   "591d0c71e4717e80": "Confirmer la fusion ?",
   "4da923a8a4e1a3ee": "Fusionner maintenant",
@@ -21186,8 +21205,9 @@
   "5d91deb6e6c5cb88": "Prêt",
   "c045d746855c26e1": "Ready to pair",
   "2eabc20372380c97": "Live session",
-  "19bd1fde961f22c9": "Claimed",
-  "e2409a74e480d0c1": "Blocked",
+  "3d3c2c0b8d8b6227": "Claimed",
+  "e64b7d299bcc5dff": "Blocked",
+  "0998994dc6757f27": "Running",
   "d659486fcc3a2f0b": [
     "Votre première dictée utilise ",
     ["label"],

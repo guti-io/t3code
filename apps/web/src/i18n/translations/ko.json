@@ -6265,6 +6265,7 @@
   "6e63446be265174c": "이슈 열기",
   "c239ef746faef305": "다른 앱에서 T3 Code 사용(MCP)",
   "c4a57796810f295b": "워크플로 열기",
+  "85409ca587990be9": "Open board",
   "cb786d50180baabf": "사용량 열기",
   "43bf8f748f083289": "다음 작업 영역으로 포커스 이동",
   "b67bb846c01caafa": "이전 작업 영역으로 포커스 이동",
@@ -8796,11 +8797,12 @@
   "6b6bfac9087b00c8": "Decompose",
   "d78c25db3cb329d1": "Implement",
   "d89769dac923dd3d": "Implement spec",
-  "8b9a39a233072202": "Map",
-  "e6a26e148e451b3e": "Decision",
+  "961930ec6a50db0f": "Map",
+  "479d3922727cd278": "Decision",
   "ac06012a8f5ac20b": "Held for a human",
   "9561b8cff4ed7524": "No stage",
   "12630a8605a96d14": "Spec",
+  "4b6b5df3c9cb4ec5": "Ready",
   "5454d76342c120d7": "Human held",
   "a14cd05459c6a7aa": "Board breadcrumb",
   "2a53b285aa283117": [
@@ -8814,6 +8816,8 @@
   "b62e3e2acbd7ee75": "Held for a human",
   "c16428509d6110d8": "Search cards",
   "9f6c523d5c8281ea": "In progress",
+  "02c1eb181c65ad20": "Ready",
+  "f1c891fee1199a6a": "Blocked",
   "4ece402ab42212cd": [["seconds"], "초"],
   "8e4c1631604e90ae": [["minutes"], "분 ", ["seconds"], "초"],
   "bd43ef78050fc7b2": [["hours"], "시간 ", ["minutes"], "분"],
@@ -9874,13 +9878,26 @@
     " tickets closed"
   ],
   "bd815cb2b14ebac4": "Reading the harness board…",
-  "3706fe0a3966ce1a": [
+  "331e10a50fa107f2": [
+    "The harness at ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " sent a board this page can't read. Update the fork to match the harness."
+  ],
+  "762452d00755d0c5": [
     "Can't reach the harness at ",
     {
       "i": 1,
       "v": "v"
     },
-    ". Check that it is running and lists this page's address in HARNESS_ALLOWED_ORIGINS."
+    ". Check that it is running and lists this page's address in ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
   ],
   "dbad91ad4cf6f8e4": "Board",
   "3ec95125ff90f5aa": [
@@ -13051,7 +13068,9 @@
   "809ad4bcb44ffae0": "가이드 다시 작성",
   "9cafaac53d033b63": "관리자의 편집 허용",
   "d1def024f139f121": "검토 준비 완료",
+  "749f220ecd5e1e67": "Stopped",
   "ab8be6c842f2c9f7": "Ready to start",
+  "a767505e62b8b5a1": [["reference"], " ", ["title"], ": ", ["tone"]],
   "5a5b5cef22274c05": "초안으로 변환",
   "591d0c71e4717e80": "병합할까요?",
   "4da923a8a4e1a3ee": "지금 병합",
@@ -20023,8 +20042,9 @@
   "5d91deb6e6c5cb88": "준비됨",
   "c045d746855c26e1": "Ready to pair",
   "2eabc20372380c97": "Live session",
-  "19bd1fde961f22c9": "Claimed",
-  "e2409a74e480d0c1": "Blocked",
+  "3d3c2c0b8d8b6227": "Claimed",
+  "e64b7d299bcc5dff": "Blocked",
+  "0998994dc6757f27": "Running",
   "d659486fcc3a2f0b": [
     "첫 받아쓰기는 ",
     ["label"],

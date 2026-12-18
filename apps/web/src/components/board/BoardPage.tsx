@@ -41,8 +41,8 @@ function useStageLabels(): Record<HarnessStage | "spec", string> {
     implement: gt`Implement`,
     decompose: gt`Decompose`,
     "implement-spec": gt`Implement spec`,
-    "wayfinder-map": gt`Map`,
-    "wayfinder-ticket": gt`Decision`,
+    "wayfinder-map": gt({ context: "noun, workflow stage: a map of tickets" })`Map`,
+    "wayfinder-ticket": gt({ context: "noun, workflow stage" })`Decision`,
     "human-held": gt`Held for a human`,
     unclassified: gt`No stage`,
     spec: gt`Spec`,
@@ -52,11 +52,11 @@ function useStageLabels(): Record<HarnessStage | "spec", string> {
 function useToneLabels(): Record<CardTone, string> {
   const gt = useGT();
   return {
-    ready: gt`Ready`,
+    ready: gt({ context: "issue state" })`Ready`,
     "ready-paired": gt`Ready to pair`,
     "in-flight": gt`Live session`,
-    claimed: gt`Claimed`,
-    blocked: gt`Blocked`,
+    claimed: gt({ context: "issue state, someone took it" })`Claimed`,
+    blocked: gt({ context: "issue state" })`Blocked`,
     held: gt`Held for a human`,
   };
 }
@@ -64,11 +64,11 @@ function useToneLabels(): Record<CardTone, string> {
 function useStatusLabels(): Record<CardStatus, string> {
   const gt = useGT();
   return {
-    running: gt`Running`,
+    running: gt({ context: "agent session state" })`Running`,
     idle: gt`Waiting on your answer`,
     finished: gt`Ready for review`,
-    resumable: gt`Stopped`,
-    claimed: gt`Claimed`,
+    resumable: gt({ context: "agent session state" })`Stopped`,
+    claimed: gt({ context: "issue state, someone took it" })`Claimed`,
     ready: gt`Ready to start`,
     "ready-paired": gt`Ready to pair`,
   };
@@ -79,6 +79,7 @@ function StageGrid(props: {
   readonly selected: HarnessStage | null;
   readonly onSelect: (stage: HarnessStage | null) => void;
 }) {
+  const gt = useGT();
   const stageLabels = useStageLabels();
   const toneLabels = useToneLabels();
   return (
@@ -106,7 +107,7 @@ function StageGrid(props: {
                 <span
                   key={card.key}
                   role="img"
-                  aria-label={`${card.reference} ${card.title}: ${toneLabels[card.tone]}`}
+                  aria-label={gt`${{ reference: card.reference }} ${{ title: card.title }}: ${{ tone: toneLabels[card.tone] }}`}
                   className={cn("size-3 rounded-sm", SQUARE_CLASS[card.tone])}
                 />
               ))}
@@ -134,45 +135,42 @@ function ToneLegend() {
 
 function CardStatusLine({ card }: { readonly card: BoardCardView }) {
   const statusLabels = useStatusLabels();
-  if (card.blockers.length > 0 && card.tone === "blocked") {
-    return (
-      <span className="flex items-center gap-1.5 text-xs text-warning-foreground">
-        <LockIcon aria-hidden className="size-3.5" />
-        <span>
-          <T>
-            Blocked by{" "}
-            <Var>
-              {card.blockers.map((blocker, index) => (
-                <span key={blocker.reference}>
-                  {index > 0 ? ", " : null}
-                  <a href={blocker.url} target="_blank" rel="noreferrer" className="underline">
-                    {blocker.reference}
-                  </a>
-                </span>
-              ))}
-            </Var>
-          </T>
+  return (
+    <>
+      {card.status !== null ? (
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <CircleDashedIcon aria-hidden className="size-3.5" />
+          {statusLabels[card.status]}
         </span>
-      </span>
-    );
-  }
-  if (card.status !== null) {
-    return (
-      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <CircleDashedIcon aria-hidden className="size-3.5" />
-        {statusLabels[card.status]}
-      </span>
-    );
-  }
-  if (card.tone === "held") {
-    return (
-      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <UserIcon aria-hidden className="size-3.5" />
-        <T>Held for a human</T>
-      </span>
-    );
-  }
-  return null;
+      ) : null}
+      {card.tone === "held" ? (
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <UserIcon aria-hidden className="size-3.5" />
+          <T>Held for a human</T>
+        </span>
+      ) : null}
+      {card.blockers.length > 0 ? (
+        <span className="flex items-center gap-1.5 text-xs text-warning-foreground">
+          <LockIcon aria-hidden className="size-3.5" />
+          <span>
+            <T>
+              Blocked by{" "}
+              <Var>
+                {card.blockers.map((blocker, index) => (
+                  <span key={blocker.reference}>
+                    {index > 0 ? ", " : null}
+                    <a href={blocker.url} target="_blank" rel="noreferrer" className="underline">
+                      {blocker.reference}
+                    </a>
+                  </span>
+                ))}
+              </Var>
+            </T>
+          </span>
+        </span>
+      ) : null}
+    </>
+  );
 }
 
 function BoardCardRow({ card }: { readonly card: BoardCardView }) {
@@ -246,12 +244,22 @@ function BoardContent() {
       </p>
     );
   }
+  if (read._tag === "unreadable") {
+    return (
+      <p className="text-sm text-muted-foreground">
+        <T>
+          The harness at <Var>{HARNESS_URL}</Var> sent a board this page can&apos;t read. Update the
+          fork to match the harness.
+        </T>
+      </p>
+    );
+  }
   if (read._tag === "unreachable") {
     return (
       <p className="text-sm text-muted-foreground">
         <T>
           Can&apos;t reach the harness at <Var>{HARNESS_URL}</Var>. Check that it is running and
-          lists this page&apos;s address in HARNESS_ALLOWED_ORIGINS.
+          lists this page&apos;s address in <Var>HARNESS_ALLOWED_ORIGINS</Var>.
         </T>
       </p>
     );
@@ -269,8 +277,14 @@ function BoardContent() {
         placeholder={gt`Search cards`}
       />
       <BoardSection title={gt`In progress`} cards={view.sections["in-progress"]} />
-      <BoardSection title={gt`Ready`} cards={view.sections.ready} />
-      <BoardSection title={gt`Blocked`} cards={view.sections.blocked} />
+      <BoardSection
+        title={gt({ context: "heading, issues ready to start" })`Ready`}
+        cards={view.sections.ready}
+      />
+      <BoardSection
+        title={gt({ context: "heading, blocked issues" })`Blocked`}
+        cards={view.sections.blocked}
+      />
       <BoardSection title={gt`Human held`} cards={view.sections.held} />
     </>
   );

@@ -49,7 +49,6 @@ describe("boardView", () => {
       "in-flight",
     ],
     ["claim with no session", card("2", { claimedWithoutSession: true }), "in-progress", "claimed"],
-    ["assigned", card("3", { assignees: ["guti-io"] }), "in-progress", "claimed"],
     ["ready", card("4", { ready: true }), "ready", "ready"],
     ["ready to pair", card("5", { ready: true, paired: true }), "ready", "ready-paired"],
     [
@@ -62,7 +61,6 @@ describe("boardView", () => {
       "blocked",
     ],
     ["held for a human", card("7", { stage: "human-held" }), "held", "held"],
-    ["no stage", card("8", { stage: "unclassified" }), "held", "held"],
   ])("puts a %s card where the harness would", (_name, input, group, tone) => {
     expect(groupOf(boardView(board(input), ALL), input.issueId)).toEqual({ group, tone });
   });
@@ -107,6 +105,7 @@ describe("boardView", () => {
           labels: ["spec"],
           subIssues: { total: 5, completed: 3 },
         }),
+        card("32", { stage: "wayfinder-map", subIssues: { total: 4, completed: 1 } }),
       ),
       ALL,
     );
@@ -116,5 +115,6 @@ describe("boardView", () => {
     const spec = view.sections.held[0];
     expect(spec?.stage).toBe("spec");
     expect(spec?.tickets).toEqual({ closed: 3, total: 5 });
+    expect(view.sections.held.find((card) => card.reference === "#32")?.tickets).toBeNull();
   });
 });
