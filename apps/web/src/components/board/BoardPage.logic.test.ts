@@ -1,0 +1,120 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { boardView, type HarnessBoard, type HarnessBoardCard } from "./BoardPage.logic";
+
+const REPO = "guti-io/workflow-harness";
+
+function card(issueId: string, overrides: Partial<HarnessBoardCard> = {}): HarnessBoardCard {
+  return {
+    repo: REPO,
+    issueId,
+    title: `Issue ${issueId}`,
+    url: `https://github.com/${REPO}/issues/${issueId}`,
+    labels: [],
+    assignees: [],
+    stage: "implement",
+    ready: false,
+    paired: false,
+    conflict: null,
+    blockedBy: [],
+    session: null,
+    claimedWithoutSession: false,
+    subIssues: null,
+    ...overrides,
+  };
+}
+
+function board(...cards: ReadonlyArray<HarnessBoardCard>): HarnessBoard {
+  return { cards, issueReferencePrefixes: { [REPO]: "#" } };
+}
+
+const ALL = { stage: null, query: "" } as const;
+
+function groupOf(view: ReturnType<typeof boardView>, issueId: string) {
+  for (const [group, cards] of Object.entries(view.sections)) {
+    const found = cards.find((entry) => entry.reference === `#${issueId}`);
+    if (found) return { group, tone: found.tone };
+  }
+  return null;
+}
+
+describe("boardView", () => {
+  // The harness's own gridTone precedence: a session wins over readiness, readiness over
+  // blockers, blockers over a claim, and anything left is held for a human.
+  it.each([
+    [
+      "live session",
+      card("1", { session: { state: "idle" }, ready: true }),
+      "in-progress",
+      "in-flight",
+    ],
+    ["claim with no session", card("2", { claimedWithoutSession: true }), "in-progress", "claimed"],
+    ["assigned", card("3", { assignees: ["guti-io"] }), "in-progress", "claimed"],
+    ["ready", card("4", { ready: true }), "ready", "ready"],
+    ["ready to pair", card("5", { ready: true, paired: true }), "ready", "ready-paired"],
+    [
+      "blocked, even while claimed",
+      card("6", {
+        assignees: ["guti-io"],
+        blockedBy: [{ repo: REPO, issueId: "1", title: "Blocker", url: "u" }],
+      }),
+      "blocked",
+      "blocked",
+    ],
+    ["held for a human", card("7", { stage: "human-held" }), "held", "held"],
+    ["no stage", card("8", { stage: "unclassified" }), "held", "held"],
+  ])("puts a %s card where the harness would", (_name, input, group, tone) => {
+    expect(groupOf(boardView(board(input), ALL), input.issueId)).toEqual({ group, tone });
+  });
+
+  it("drops an off-grid wayfinder ticket unless the Decision stage is selected", () => {
+    const harness = board(
+      card("10", { stage: "wayfinder-map", ready: true }),
+      card("11", { stage: "wayfinder-ticket", ready: true }),
+    );
+    const all = boardView(harness, ALL);
+    expect(all.grid["wayfinder-ticket"]).toEqual([]);
+    expect(groupOf(all, "11")).toBeNull();
+
+    const decisions = boardView(harness, { stage: "wayfinder-ticket", query: "" });
+    expect(decisions.grid["wayfinder-ticket"].map((entry) => entry.reference)).toEqual(["#11"]);
+    expect(groupOf(decisions, "11")).toEqual({ group: "ready", tone: "ready" });
+  });
+
+  it("narrows the cards by stage and search but keeps every stage in the grid", () => {
+    const harness = board(
+      card("20", { stage: "triage", title: "Fix the stage grid" }),
+      card("21", { stage: "implement", title: "Search cards" }),
+    );
+    const view = boardView(harness, { stage: "implement", query: "fix" });
+    expect(Object.values(view.sections).flat()).toEqual([]);
+    expect(view.grid.triage.map((entry) => entry.reference)).toEqual(["#20"]);
+    expect(
+      Object.values(boardView(harness, { stage: null, query: "#21" }).sections)
+        .flat()
+        .map((entry) => entry.reference),
+    ).toEqual(["#21"]);
+  });
+
+  it("names blockers by reference and counts a spec's closed tickets", () => {
+    const view = boardView(
+      board(
+        card("30", {
+          blockedBy: [{ repo: "guti-io/t3code", issueId: "9", title: "Other repo", url: "u" }],
+        }),
+        card("31", {
+          stage: "unclassified",
+          labels: ["spec"],
+          subIssues: { total: 5, completed: 3 },
+        }),
+      ),
+      ALL,
+    );
+    expect(view.sections.blocked[0]?.blockers.map((blocker) => blocker.reference)).toEqual([
+      "guti-io/t3code#9",
+    ]);
+    const spec = view.sections.held[0];
+    expect(spec?.stage).toBe("spec");
+    expect(spec?.tickets).toEqual({ closed: 3, total: 5 });
+  });
+});

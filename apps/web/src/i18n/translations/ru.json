@@ -10298,10 +10298,22 @@
   "6b6bfac9087b00c8": "Decompose",
   "d78c25db3cb329d1": "Implement",
   "d89769dac923dd3d": "Implement spec",
-  "a8d06c96921a0e33": "Wayfinder map",
-  "cb30e5d8cd1dceaa": "Wayfinder ticket",
+  "8b9a39a233072202": "Map",
+  "e6a26e148e451b3e": "Decision",
+  "ac06012a8f5ac20b": "Held for a human",
+  "9561b8cff4ed7524": "No stage",
+  "12630a8605a96d14": "Spec",
   "5454d76342c120d7": "Human held",
   "a14cd05459c6a7aa": "Board breadcrumb",
+  "2a53b285aa283117": [
+    "Blocked by",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b62e3e2acbd7ee75": "Held for a human",
   "c16428509d6110d8": "Search cards",
   "9f6c523d5c8281ea": "In progress",
   "4ece402ab42212cd": [["seconds"], " с"],
@@ -11363,41 +11375,6 @@
   "49414ffb9aed57ab": "Убрать из очереди",
   "de5c52c3f47ff209": "Отправлено T3 Code",
   "ded43a280aed9f20": "Открыть тред",
-  "b1adcd238e921e2c": "Review pull request",
-  "e0e542bc687568e3": "Launch",
-  "7ff831737ec8e205": [
-    "Working, ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " on ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    ",",
-    " ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    " tokens held"
-  ],
-  "1c84ef8f43d57fe3": [
-    "Ready for review in #",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "afe6b16963dc6299": [
-    "Blocked by ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "7635dd64bbbe10ec": "Открыть автоматизацию",
   "6f0e108a57a89d78": "Пул-реквесты недоступны",
   "41a63028636d3638": "Обновите сервер T3 Code этого окружения, чтобы просматривать пул-реквесты.",
@@ -11472,11 +11449,16 @@
     },
     " tickets closed"
   ],
+  "bd815cb2b14ebac4": "Reading the harness board…",
+  "3706fe0a3966ce1a": [
+    "Can't reach the harness at ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Check that it is running and lists this page's address in HARNESS_ALLOWED_ORIGINS."
+  ],
   "dbad91ad4cf6f8e4": "Board",
-  "75ff4f50ae6b9bf4": "New issue",
-  "8f26e3a2605b17dc": "New session",
-  "09e409a914e00842": "Filter",
-  "66bb51dd9a321d6c": "2 repos",
   "3ec95125ff90f5aa": [
     "Ожидание · ",
     {
@@ -11747,6 +11729,7 @@
   "1cbc8b5db51b4c77": "Слить",
   "9f6da3c4955bdd3a": "Не начато",
   "8e87a705b94895b2": "Выполняется",
+  "3855eb9761ba1485": "Waiting on your answer",
   "923f23c203c37117": "Задачи",
   "4cfac1a091aae90a": "Всё готово",
   "89ff0ce41685e2e8": ["Свернуть задачи, выполнено ", ["done"], " из ", ["total"]],
@@ -14861,6 +14844,7 @@
   "809ad4bcb44ffae0": "Переписать гайд",
   "9cafaac53d033b63": "Разрешить правки мейнтейнерам",
   "d1def024f139f121": "Готов к ревью",
+  "ab8be6c842f2c9f7": "Ready to start",
   "5a5b5cef22274c05": "Перевести в черновик",
   "591d0c71e4717e80": "Подтвердить слияние?",
   "4da923a8a4e1a3ee": "Слить сейчас",
@@ -22443,6 +22427,9 @@
   "f08f50f15e5fb4d4": "Управление ключом",
   "a00f790f49e96b07": "Не загружена",
   "5d91deb6e6c5cb88": "Готова",
+  "c045d746855c26e1": "Ready to pair",
+  "2eabc20372380c97": "Live session",
+  "19bd1fde961f22c9": "Claimed",
   "e2409a74e480d0c1": "Blocked",
   "d659486fcc3a2f0b": [
     "Первая диктовка использует ",
