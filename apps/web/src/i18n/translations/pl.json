@@ -7461,6 +7461,7 @@
   "6e63446be265174c": "Otwórz zgłoszenia",
   "c239ef746faef305": "Użyj T3 Code w innej aplikacji (MCP)",
   "c4a57796810f295b": "Otwórz przepływy pracy",
+  "85409ca587990be9": "Open board",
   "cb786d50180baabf": "Otwórz użycie",
   "43bf8f748f083289": "Przejdź do następnego obszaru workspace",
   "b67bb846c01caafa": "Przejdź do poprzedniego obszaru workspace",
@@ -9300,7 +9301,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesty", "mr": "merge requesty", "other": "pull requesty" }
+            {
+              "cr": "change requesty",
+              "mr": "merge requesty",
+              "other": "pull requesty"
+            }
           ]
         ],
         "many": [
@@ -9309,7 +9314,11 @@
           [
             "term",
             "select",
-            { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }
+            {
+              "cr": "change requestów",
+              "mr": "merge requestów",
+              "other": "pull requestów"
+            }
           ]
         ],
         "one": [
@@ -9318,7 +9327,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -9327,7 +9340,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesta", "mr": "merge requesta", "other": "pull requesta" }
+            {
+              "cr": "change requesta",
+              "mr": "merge requesta",
+              "other": "pull requesta"
+            }
           ]
         ]
       }
@@ -10361,6 +10378,31 @@
   "984c25ffcae69300": "Dodaj backend",
   "08570ee0982df89d": "Parowanie...",
   "3bbae7c96b6cbfc3": "Otwórz aplikację",
+  "fb10ea5b37a38b6b": "Triage",
+  "6b6bfac9087b00c8": "Decompose",
+  "d78c25db3cb329d1": "Implement",
+  "d89769dac923dd3d": "Implement spec",
+  "961930ec6a50db0f": "Map",
+  "479d3922727cd278": "Decision",
+  "ac06012a8f5ac20b": "Held for a human",
+  "9561b8cff4ed7524": "No stage",
+  "12630a8605a96d14": "Spec",
+  "4b6b5df3c9cb4ec5": "Ready",
+  "5454d76342c120d7": "Human held",
+  "a14cd05459c6a7aa": "Board breadcrumb",
+  "2a53b285aa283117": [
+    "Blocked by",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b62e3e2acbd7ee75": "Held for a human",
+  "c16428509d6110d8": "Search cards",
+  "9f6c523d5c8281ea": "In progress",
+  "02c1eb181c65ad20": "Ready",
+  "f1c891fee1199a6a": "Blocked",
   "4ece402ab42212cd": [["seconds"], "s"],
   "8e4c1631604e90ae": [["minutes"], "m ", ["seconds"], "s"],
   "bd43ef78050fc7b2": [["hours"], "h ", ["minutes"], "m"],
@@ -11474,6 +11516,41 @@
   "e9d48e7c2bae2f68": "Wymuszanie zatrzymania...",
   "b9a547b1936fb658": "Wymuś zatrzymanie",
   "b1ce6149856a7fd3": "Czeka na ciebie",
+  "13938216bbf21a43": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " of ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " tickets closed"
+  ],
+  "bd815cb2b14ebac4": "Reading the harness board…",
+  "331e10a50fa107f2": [
+    "The harness at ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " sent a board this page can't read. Update the fork to match the harness."
+  ],
+  "762452d00755d0c5": [
+    "Can't reach the harness at ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Check that it is running and lists this page's address in ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "dbad91ad4cf6f8e4": "Board",
   "3ec95125ff90f5aa": [
     "Oczekiwanie · ",
     {
@@ -11750,6 +11827,7 @@
   "1cbc8b5db51b4c77": "Scal",
   "9f6da3c4955bdd3a": "Nie rozpoczęto",
   "8e87a705b94895b2": "W toku",
+  "3855eb9761ba1485": "Waiting on your answer",
   "923f23c203c37117": "Zadania",
   "4cfac1a091aae90a": "Wszystko gotowe",
   "89ff0ce41685e2e8": ["Zwiń zadania, ukończono ", ["done"], " z ", ["total"]],
@@ -14774,7 +14852,17 @@
   "ec4bf0bce12d6b9c": "Podlinkowywanie...",
   "3e42814d5a07cf27": "Podlinkuj",
   "2fa87a620c5db1e0": "Podlinkuj pull requesta",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " chce scalić do ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " chce scalić do ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Nie udało się zapisać dostępu opiekuna",
   "0132728080519974": [
     "Nie udało się skopiować linku do ",
@@ -14869,6 +14957,9 @@
   "809ad4bcb44ffae0": "Przepisz przewodnik",
   "9cafaac53d033b63": "Zezwalaj opiekunom na edycje",
   "d1def024f139f121": "Gotowy do przeglądu",
+  "749f220ecd5e1e67": "Stopped",
+  "ab8be6c842f2c9f7": "Ready to start",
+  "a767505e62b8b5a1": [["reference"], " ", ["title"], ": ", ["tone"]],
   "5a5b5cef22274c05": "Przekształć w wersję roboczą",
   "591d0c71e4717e80": "Potwierdzić scalenie?",
   "4da923a8a4e1a3ee": "Scal teraz",
@@ -16627,7 +16718,14 @@
   "90084d8fffa782d8": "Powiązane przez Ciebie",
   "d7ed527e069220cf": "Utworzone z tego wątku",
   "8f6d43742110dd63": "Powiązane przez agenta",
-  "a3d03da7c8b9912e": ["powiązano", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "powiązano",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Znalezione w stacku",
   "edd5611a96a67013": "Odrzucone",
   "3d6039f3e56f6448": "Oczekiwanie na stan hosta",
@@ -17406,7 +17504,12 @@
     [
       "count",
       "plural",
-      { "few": "sekundy", "many": "sekund", "one": "sekunda", "other": "sekundy" }
+      {
+        "few": "sekundy",
+        "many": "sekund",
+        "one": "sekunda",
+        "other": "sekundy"
+      }
     ]
   ],
   "ec045fc4902f8611": "Interwał sprawdzania stanu dostawcy",
@@ -22516,6 +22619,11 @@
   "f08f50f15e5fb4d4": "Zarządzaj kluczem",
   "a00f790f49e96b07": "Nie pobrano",
   "5d91deb6e6c5cb88": "Gotowy",
+  "c045d746855c26e1": "Ready to pair",
+  "2eabc20372380c97": "Live session",
+  "3d3c2c0b8d8b6227": "Claimed",
+  "e64b7d299bcc5dff": "Blocked",
+  "0998994dc6757f27": "Running",
   "d659486fcc3a2f0b": [
     "Pierwsze dyktowanie użyje ",
     ["label"],
@@ -23048,6 +23156,7 @@
   "2fbd421139ce3c29": "Wstecz",
   "c4828c33d09ed09c": "Do przodu",
   "18600b36873c0a35": "Strona główna T3 Code",
+  "1b8297570c9b2881": "Board",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -25431,8 +25540,21 @@
   "a0a40e4f3b7652dd": [["label"], ": wpisy"],
   "6bfbb7478e35f0f6": "słownik",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" przez ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " przez ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Nie udało się wstawić instrukcji umiejętności. Wybierz kompletny, czytelny lokalny plik umiejętności.",
   "c626556267b04869": "Nie wysłano podyktowanej wiadomości. Zabezpiecz lub usuń klucze w pierwotnej wersji roboczej i wyślij ponownie.",
@@ -25456,11 +25578,21 @@
     " w ustawieniach Kontroli wersji."
   ],
   "a21254b9f28477f8": ["Konto ", ["label"], " dla ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Domyślne (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Domyślne (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Domyślne",
   "9074ac3bf0bf490a": [
     "Ten login nie jest już zalogowany, więc ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " używa konta domyślnego."
   ],
   "4e1b110c75783939": "Usuń nadpisanie",

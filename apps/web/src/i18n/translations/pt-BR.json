@@ -6731,6 +6731,7 @@
   "6e63446be265174c": "Abrir issues",
   "c239ef746faef305": "Usar o T3 Code em outro app (MCP)",
   "c4a57796810f295b": "Abrir workflows",
+  "85409ca587990be9": "Open board",
   "cb786d50180baabf": "Abrir uso",
   "43bf8f748f083289": "Focar a próxima área do workspace",
   "b67bb846c01caafa": "Focar a área anterior do workspace",
@@ -8434,7 +8435,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitação de alteração", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitação de alteração",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8443,7 +8448,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitações de alteração", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitações de alteração",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9423,6 +9432,31 @@
   "984c25ffcae69300": "Adicionar backend",
   "08570ee0982df89d": "Pareando...",
   "3bbae7c96b6cbfc3": "Abrir app",
+  "fb10ea5b37a38b6b": "Triage",
+  "6b6bfac9087b00c8": "Decompose",
+  "d78c25db3cb329d1": "Implement",
+  "d89769dac923dd3d": "Implement spec",
+  "961930ec6a50db0f": "Map",
+  "479d3922727cd278": "Decision",
+  "ac06012a8f5ac20b": "Held for a human",
+  "9561b8cff4ed7524": "No stage",
+  "12630a8605a96d14": "Spec",
+  "4b6b5df3c9cb4ec5": "Ready",
+  "5454d76342c120d7": "Human held",
+  "a14cd05459c6a7aa": "Board breadcrumb",
+  "2a53b285aa283117": [
+    "Blocked by",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b62e3e2acbd7ee75": "Held for a human",
+  "c16428509d6110d8": "Search cards",
+  "9f6c523d5c8281ea": "In progress",
+  "02c1eb181c65ad20": "Ready",
+  "f1c891fee1199a6a": "Blocked",
   "4ece402ab42212cd": [["seconds"], "s"],
   "8e4c1631604e90ae": [["minutes"], "min ", ["seconds"], "s"],
   "bd43ef78050fc7b2": [["hours"], "h ", ["minutes"], "min"],
@@ -10501,6 +10535,41 @@
   "e9d48e7c2bae2f68": "Forçando a parada...",
   "b9a547b1936fb658": "Forçar parada",
   "b1ce6149856a7fd3": "Aguardando você",
+  "13938216bbf21a43": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " of ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " tickets closed"
+  ],
+  "bd815cb2b14ebac4": "Reading the harness board…",
+  "331e10a50fa107f2": [
+    "The harness at ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " sent a board this page can't read. Update the fork to match the harness."
+  ],
+  "762452d00755d0c5": [
+    "Can't reach the harness at ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Check that it is running and lists this page's address in ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "dbad91ad4cf6f8e4": "Board",
   "3ec95125ff90f5aa": [
     "Aguardando · ",
     {
@@ -10770,6 +10839,7 @@
   "1cbc8b5db51b4c77": "Mesclar",
   "9f6da3c4955bdd3a": "Não iniciada",
   "8e87a705b94895b2": "Em andamento",
+  "3855eb9761ba1485": "Waiting on your answer",
   "923f23c203c37117": "Tarefas",
   "4cfac1a091aae90a": "Tudo concluído",
   "89ff0ce41685e2e8": ["Recolher tarefas, ", ["done"], " de ", ["total"], " concluídas"],
@@ -13668,7 +13738,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quer mesclar em ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quer mesclar em ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Não foi possível salvar o acesso dos mantenedores",
   "0132728080519974": [
     "Falha ao copiar o link ",
@@ -13763,6 +13843,9 @@
   "809ad4bcb44ffae0": "Reescrever guia",
   "9cafaac53d033b63": "Permitir edições dos mantenedores",
   "d1def024f139f121": "Pronto para revisão",
+  "749f220ecd5e1e67": "Stopped",
+  "ab8be6c842f2c9f7": "Ready to start",
+  "a767505e62b8b5a1": [["reference"], " ", ["title"], ": ", ["tone"]],
   "5a5b5cef22274c05": "Converter em rascunho",
   "591d0c71e4717e80": "Confirmar o merge?",
   "4da923a8a4e1a3ee": "Mesclar agora",
@@ -15327,7 +15410,14 @@
   "90084d8fffa782d8": "Vinculado por você",
   "d7ed527e069220cf": "Criado a partir desta thread",
   "8f6d43742110dd63": "Vinculado pelo agente",
-  "a3d03da7c8b9912e": ["vinculado", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculado",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrado na pilha",
   "edd5611a96a67013": "Dispensado",
   "3d6039f3e56f6448": "Aguardando o estado do host",
@@ -15360,10 +15450,24 @@
   "5f029a6440de2840": "Itens vinculados indisponíveis",
   "f4c3f09d10b451b3": "O ambiente da thread não está disponível.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculado"], "other": [["count"], " vinculados"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculado"],
+        "other": [["count"], " vinculados"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " aberto"], "other": [["count"], " abertos"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " aberto"],
+        "other": [["count"], " abertos"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Acompanhando: o agente é ativado quando as verificações terminam, alguém comenta ou o branch entra em conflito",
   "15a560968264b0ed": "Abrir",
@@ -16056,7 +16160,16 @@
   "e05df18a60c4310e": "Política compartilhada",
   "1a242d5421628927": "Controla se o trabalho em segundo plano pode rodar depois que um intervalo inscrito dispara.",
   "77fdf9a4e5c0285d": "Atualiza o status dos branches remotos em segundo plano.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de saúde dos provedores",
   "bae66b38e31db722": "Atualiza a disponibilidade, as versões e o estado de autenticação dos provedores. As atualizações do catálogo de modelos seguem as verificações de atualização dos provedores.",
   "4105164e21ea3baf": "Monitor de energia do host",
@@ -20996,6 +21109,11 @@
   "f08f50f15e5fb4d4": "Gerenciar chave",
   "a00f790f49e96b07": "Não baixado",
   "5d91deb6e6c5cb88": "Pronto",
+  "c045d746855c26e1": "Ready to pair",
+  "2eabc20372380c97": "Live session",
+  "3d3c2c0b8d8b6227": "Claimed",
+  "e64b7d299bcc5dff": "Blocked",
+  "0998994dc6757f27": "Running",
   "d659486fcc3a2f0b": [
     "Seu primeiro ditado usa ",
     ["label"],
@@ -21504,6 +21622,7 @@
   "2fbd421139ce3c29": "Voltar",
   "c4828c33d09ed09c": "Avançar",
   "18600b36873c0a35": "Início do T3 Code",
+  "1b8297570c9b2881": "Board",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -23737,8 +23856,21 @@
   "a0a40e4f3b7652dd": ["Entradas do ", ["label"]],
   "6bfbb7478e35f0f6": "dicionário",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Não foi possível inserir as instruções da habilidade. Escolha um arquivo de habilidade local completo e legível.",
   "c626556267b04869": "O ditado não foi enviado. Proteja ou remova as chaves do rascunho original e envie novamente.",
@@ -23762,11 +23894,21 @@
     " nas configurações de Controle de versão."
   ],
   "a21254b9f28477f8": ["Conta do ", ["label"], " para ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Padrão (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Padrão (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Padrão",
   "9074ac3bf0bf490a": [
     "Este login não está mais conectado, então ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " usa a conta padrão."
   ],
   "4e1b110c75783939": "Remover substituição",

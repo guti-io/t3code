@@ -6595,6 +6595,7 @@
   "6e63446be265174c": "Open issues",
   "c239ef746faef305": "Use T3 Code in another app (MCP)",
   "c4a57796810f295b": "Open workflows",
+  "85409ca587990be9": "Open board",
   "cb786d50180baabf": "Open usage",
   "43bf8f748f083289": "Focus Next Workspace Area",
   "b67bb846c01caafa": "Focus Previous Workspace Area",
@@ -8263,7 +8264,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8272,7 +8277,11 @@
           [
             "term",
             "select",
-            { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "change requests",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9240,6 +9249,31 @@
   "984c25ffcae69300": "Add backend",
   "08570ee0982df89d": "Pairing...",
   "3bbae7c96b6cbfc3": "Open app",
+  "fb10ea5b37a38b6b": "Triage",
+  "6b6bfac9087b00c8": "Decompose",
+  "d78c25db3cb329d1": "Implement",
+  "d89769dac923dd3d": "Implement spec",
+  "961930ec6a50db0f": "Map",
+  "479d3922727cd278": "Decision",
+  "ac06012a8f5ac20b": "Held for a human",
+  "9561b8cff4ed7524": "No stage",
+  "12630a8605a96d14": "Spec",
+  "4b6b5df3c9cb4ec5": "Ready",
+  "5454d76342c120d7": "Human held",
+  "a14cd05459c6a7aa": "Board breadcrumb",
+  "2a53b285aa283117": [
+    "Blocked by",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b62e3e2acbd7ee75": "Held for a human",
+  "c16428509d6110d8": "Search cards",
+  "9f6c523d5c8281ea": "In progress",
+  "02c1eb181c65ad20": "Ready",
+  "f1c891fee1199a6a": "Blocked",
   "4ece402ab42212cd": [["seconds"], "s"],
   "8e4c1631604e90ae": [["minutes"], "m ", ["seconds"], "s"],
   "bd43ef78050fc7b2": [["hours"], "h ", ["minutes"], "m"],
@@ -10303,6 +10337,41 @@
   "e9d48e7c2bae2f68": "Force stopping...",
   "b9a547b1936fb658": "Force stop",
   "b1ce6149856a7fd3": "Waiting on you",
+  "13938216bbf21a43": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " of ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " tickets closed"
+  ],
+  "bd815cb2b14ebac4": "Reading the harness board…",
+  "331e10a50fa107f2": [
+    "The harness at ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " sent a board this page can't read. Update the fork to match the harness."
+  ],
+  "762452d00755d0c5": [
+    "Can't reach the harness at ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Check that it is running and lists this page's address in ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "dbad91ad4cf6f8e4": "Board",
   "3ec95125ff90f5aa": [
     "Waiting · ",
     {
@@ -10573,6 +10642,7 @@
   "1cbc8b5db51b4c77": "Merge",
   "9f6da3c4955bdd3a": "Pending",
   "8e87a705b94895b2": "Running",
+  "3855eb9761ba1485": "Waiting on your answer",
   "923f23c203c37117": "Tasks",
   "4cfac1a091aae90a": "All done",
   "89ff0ce41685e2e8": ["Collapse tasks, ", ["done"], " of ", ["total"], " completed"],
@@ -13419,7 +13489,17 @@
   "ec4bf0bce12d6b9c": "Linking...",
   "3e42814d5a07cf27": "Link",
   "2fa87a620c5db1e0": "Link pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " wants to merge into ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wants to merge into ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Could not save maintainer access",
   "0132728080519974": [
     "Failed to copy ",
@@ -13517,6 +13597,9 @@
   "809ad4bcb44ffae0": "Rewrite guide",
   "9cafaac53d033b63": "Allow edits from maintainers",
   "d1def024f139f121": "Ready for review",
+  "749f220ecd5e1e67": "Stopped",
+  "ab8be6c842f2c9f7": "Ready to start",
+  "a767505e62b8b5a1": [["reference"], " ", ["title"], ": ", ["tone"]],
   "5a5b5cef22274c05": "Convert to draft",
   "591d0c71e4717e80": "Confirm merge?",
   "4da923a8a4e1a3ee": "Merge now",
@@ -15099,7 +15182,14 @@
   "90084d8fffa782d8": "Linked by you",
   "d7ed527e069220cf": "Created from this thread",
   "8f6d43742110dd63": "Linked by the agent",
-  "a3d03da7c8b9912e": ["linked", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "linked",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Found in the stack",
   "edd5611a96a67013": "Dismissed",
   "3d6039f3e56f6448": "Waiting for host state",
@@ -15131,10 +15221,24 @@
   "5f029a6440de2840": "Linked items unavailable",
   "f4c3f09d10b451b3": "The thread's environment is not available.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " linked"], "other": [["count"], " linked"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " linked"],
+        "other": [["count"], " linked"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " open"], "other": [["count"], " open"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " open"],
+        "other": [["count"], " open"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Watching: the agent wakes when checks finish, someone comments, or the branch conflicts",
   "15a560968264b0ed": "Open",
@@ -15825,7 +15929,16 @@
   "e05df18a60c4310e": "Shared policy",
   "1a242d5421628927": "Controls whether background work may run after a subscribed interval fires.",
   "77fdf9a4e5c0285d": "Refresh remote branch status in the background.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "second", "other": "seconds" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "second",
+        "other": "seconds"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Provider health interval",
   "bae66b38e31db722": "Refresh provider availability, versions, and auth state. Model catalog updates follow Provider update checks.",
   "4105164e21ea3baf": "Host power monitor",
@@ -20723,6 +20836,11 @@
   "f08f50f15e5fb4d4": "Manage key",
   "a00f790f49e96b07": "Not downloaded",
   "5d91deb6e6c5cb88": "Ready",
+  "c045d746855c26e1": "Ready to pair",
+  "2eabc20372380c97": "Live session",
+  "3d3c2c0b8d8b6227": "Claimed",
+  "e64b7d299bcc5dff": "Blocked",
+  "0998994dc6757f27": "Running",
   "d659486fcc3a2f0b": [
     "Your first dictation uses ",
     ["label"],
@@ -21212,6 +21330,7 @@
   "2fbd421139ce3c29": "Go back",
   "c4828c33d09ed09c": "Go forward",
   "18600b36873c0a35": "T3 Code home",
+  "1b8297570c9b2881": "Board",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -23420,8 +23539,23 @@
   "a0a40e4f3b7652dd": [["label"], " entries"],
   "6bfbb7478e35f0f6": "dictionary",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" ", "via", " ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " ",
+        "via",
+        " ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Couldn't insert skill instructions. Choose a complete, readable local skill file.",
   "c626556267b04869": "Dictation wasn’t sent. Secure or remove the keys in the original draft, then send again.",
@@ -23445,11 +23579,21 @@
     " owner in Source control settings."
   ],
   "a21254b9f28477f8": [["label"], " account for ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Default (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Default (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Default",
   "9074ac3bf0bf490a": [
     "This login is no longer signed in, so ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " uses the default account."
   ],
   "4e1b110c75783939": "Clear override",
