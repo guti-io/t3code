@@ -9269,6 +9269,7 @@
       "v": "v"
     }
   ],
+  "e0e542bc687568e3": "Launch",
   "b62e3e2acbd7ee75": "Held for a human",
   "c16428509d6110d8": "Search cards",
   "9f6c523d5c8281ea": "In progress",
@@ -10372,6 +10373,38 @@
     "."
   ],
   "dbad91ad4cf6f8e4": "Board",
+  "f108125a2dd79c3b": [
+    "Not launched: no T3 Code project is linked to ",
+    ["repo"],
+    ". Add the repository as a project first."
+  ],
+  "b4a6923b2b7dd597": [
+    "Not launched: ",
+    ["project"],
+    " has no default model. Pick one in its settings first."
+  ],
+  "fd8021d0688a03bd": ["Not launched: could not find the default branch of ", ["project"], "."],
+  "572ca377d3a56168": ["Not launched: can't reach the harness at ", ["url"], "."],
+  "8dd4fbdea2cebbe7": "Not launched: the harness refused the launch.",
+  "8c3a8c9ea329e1c9": ["Not launched: ", ["reason"]],
+  "6f13eebd4e394f39": ["Launch failed and the claim was released: ", ["reason"]],
+  "ea7c15536b08fb45": [
+    "Launch failed and the claim could not be released, so ",
+    ["reference"],
+    " is still assigned: ",
+    ["reason"]
+  ],
+  "09f9e1d8722e852f": [
+    "Launch failed and the claim could not be released, so ",
+    ["reference"],
+    " is still assigned: ",
+    ["reason"],
+    " The harness said: ",
+    ["releaseReason"]
+  ],
+  "bba69ba23e72b8c2": "the harness sent an answer this page can't read.",
+  "ea69c199ac248aba": "the thread did not start.",
+  "71468c28989be8f1": ["The thread started, but linking it to ", ["reference"], " failed"],
   "3ec95125ff90f5aa": [
     "Waiting · ",
     {

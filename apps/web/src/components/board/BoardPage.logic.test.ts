@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { boardView, type HarnessBoard, type HarnessBoardCard } from "./BoardPage.logic";
+import {
+  boardView,
+  isProjectOfRepo,
+  type HarnessBoard,
+  type HarnessBoardCard,
+} from "./BoardPage.logic";
 
 const REPO = "guti-io/workflow-harness";
 
@@ -116,5 +121,26 @@ describe("boardView", () => {
     expect(spec?.stage).toBe("spec");
     expect(spec?.tickets).toEqual({ closed: 3, total: 5 });
     expect(view.sections.held.find((card) => card.reference === "#32")?.tickets).toBeNull();
+  });
+
+  // Only ready implement and triage cards: the harness prepares launches for no other stage.
+  it.each([
+    ["a ready implement card", card("40", { ready: true }), true],
+    ["an implement card ready to pair", card("41", { ready: true, paired: true }), true],
+    ["a ready triage card", card("42", { stage: "triage", ready: true }), true],
+    ["a ready decompose card", card("43", { stage: "decompose", ready: true }), false],
+    ["a claimed implement card", card("44", { assignees: ["guti-io"] }), false],
+  ])("offers Launch on %s", (_name, input, launchable) => {
+    const view = boardView(board(input), ALL);
+    expect(Object.values(view.sections).flat()[0]?.launchable).toBe(launchable);
+  });
+});
+
+describe("isProjectOfRepo", () => {
+  it("launches only into a project whose own repository is the card's", () => {
+    expect(isProjectOfRepo({ owner: "Guti-IO", name: "workflow-harness" }, REPO)).toBe(true);
+    expect(isProjectOfRepo({ owner: "guti-io", name: "t3code" }, REPO)).toBe(false);
+    expect(isProjectOfRepo({ owner: "guti-io" }, REPO)).toBe(false);
+    expect(isProjectOfRepo(null, REPO)).toBe(false);
   });
 });
