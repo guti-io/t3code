@@ -2,6 +2,13 @@
 // The tone rule and the off-grid rule mirror the harness's own client (src/web/gridTone.ts and
 // src/web/offGridTickets.ts in guti-io/workflow-harness), so a card reads the same in both places.
 
+import type { ThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
+import {
+  IssueTrackerKind,
+  threadIssueKeyOf,
+  type EnvironmentId,
+  type ThreadId,
+} from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 
 export const HARNESS_STAGES = [
@@ -79,6 +86,77 @@ export interface BoardCardView {
   }>;
   readonly tickets: { readonly closed: number; readonly total: number } | null;
   readonly launchable: boolean;
+  /** The T3 Code thread linked to this issue, newest first when there are several. */
+  readonly thread: CardThread | null;
+}
+
+/** What the operator needs to know about a thread at a glance; null while its server is unreachable. */
+export type ThreadActivity = "working" | "waiting" | "finished";
+
+/** One T3 Code thread linked to an issue, with T3 Code's own status for it. */
+export interface LinkedThread {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly status: ThreadListStatus;
+  readonly updatedAt: string;
+  /** The pull request this thread's own session opened, if it opened one. */
+  readonly createdPullRequestUrl: string | null;
+}
+
+export interface CardThread {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly activity: ThreadActivity | null;
+  readonly reviewUrl: string | null;
+}
+
+/** Linked threads by `issueKeyOf`, for `boardView`. */
+export type LinkedThreadsByIssue = ReadonlyMap<string, ReadonlyArray<LinkedThread>>;
+
+// A failed run waits on the operator as much as a question does; an idle runtime has finished its turn.
+const ACTIVITY_OF_STATUS: Record<ThreadListStatus, ThreadActivity | null> = {
+  preparing: "working",
+  working: "working",
+  approval: "waiting",
+  input: "waiting",
+  action: "waiting",
+  request: "waiting",
+  failed: "waiting",
+  limited: "waiting",
+  waiting: "finished",
+  ready: "finished",
+  connecting: null,
+  reconnecting: null,
+  offline: null,
+};
+
+const GITHUB_TRACKER = IssueTrackerKind.make("github");
+
+/** The key a card's issue and a thread's issue link share. */
+export function issueKeyOf(issue: {
+  readonly host: string;
+  readonly repo: string;
+  readonly issueId: string;
+}): string {
+  return threadIssueKeyOf({
+    tracker: GITHUB_TRACKER,
+    host: issue.host,
+    scope: issue.repo,
+    key: issue.issueId,
+  });
+}
+
+function cardThread(threads: ReadonlyArray<LinkedThread> | undefined): CardThread | null {
+  const newest = threads?.toSorted((left, right) =>
+    right.updatedAt.localeCompare(left.updatedAt),
+  )[0];
+  if (newest === undefined) return null;
+  return {
+    environmentId: newest.environmentId,
+    threadId: newest.threadId,
+    activity: ACTIVITY_OF_STATUS[newest.status],
+    reviewUrl: newest.createdPullRequestUrl,
+  };
 }
 
 export interface BoardFilter {
@@ -140,8 +218,23 @@ function reference(
   return issue.repo === fromRepo ? local : `${issue.repo}${local}`;
 }
 
-function toView(board: HarnessBoard, card: HarnessBoardCard): BoardCardView {
+function urlHost(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "";
+  }
+}
+
+function toView(
+  board: HarnessBoard,
+  card: HarnessBoardCard,
+  threads: LinkedThreadsByIssue,
+): BoardCardView {
   const cardTone = tone(card);
+  const thread = cardThread(
+    threads.get(issueKeyOf({ host: urlHost(card.url), repo: card.repo, issueId: card.issueId })),
+  );
   return {
     key: `${card.repo}#${card.issueId}`,
     repo: card.repo,
@@ -162,9 +255,12 @@ function toView(board: HarnessBoard, card: HarnessBoardCard): BoardCardView {
       card.labels.includes("spec") && card.subIssues && card.subIssues.total > 0
         ? { closed: card.subIssues.completed, total: card.subIssues.total }
         : null,
+    // A thread already working the issue is never launched again, even if its claim was given back.
     launchable:
+      thread === null &&
       LAUNCHABLE_STAGES.includes(card.stage) &&
       (cardTone === "ready" || cardTone === "ready-paired"),
+    thread,
   };
 }
 
@@ -173,7 +269,11 @@ function matches(card: HarnessBoardCard, view: BoardCardView, needle: string): b
   return `${view.title} ${view.reference} ${card.issueId}`.toLowerCase().includes(needle);
 }
 
-export function boardView(board: HarnessBoard, filter: BoardFilter): BoardView {
+export function boardView(
+  board: HarnessBoard,
+  filter: BoardFilter,
+  threads: LinkedThreadsByIssue = new Map(),
+): BoardView {
   const reposWithMap = new Set(
     board.cards.filter((card) => card.stage === "wayfinder-map").map((card) => card.repo),
   );
@@ -192,7 +292,7 @@ export function boardView(board: HarnessBoard, filter: BoardFilter): BoardView {
 
   for (const card of board.cards) {
     if (!showOffGrid && isOffGrid(card, reposWithMap)) continue;
-    const view = toView(board, card);
+    const view = toView(board, card, threads);
     grid[card.stage].push(view);
     if ((filter.stage === null || card.stage === filter.stage) && matches(card, view, needle)) {
       sections[GROUP_OF_TONE[view.tone]].push(view);

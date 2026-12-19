@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+
 import {
   boardView,
   isProjectOfRepo,
+  issueKeyOf,
   type HarnessBoard,
   type HarnessBoardCard,
+  type LinkedThread,
 } from "./BoardPage.logic";
 
 const REPO = "guti-io/workflow-harness";
@@ -142,5 +146,82 @@ describe("isProjectOfRepo", () => {
     expect(isProjectOfRepo({ owner: "guti-io", name: "t3code" }, REPO)).toBe(false);
     expect(isProjectOfRepo({ owner: "guti-io" }, REPO)).toBe(false);
     expect(isProjectOfRepo(null, REPO)).toBe(false);
+  });
+});
+
+describe("boardView with T3 Code's linked threads", () => {
+  function linked(
+    issueId: string,
+    ...threads: ReadonlyArray<Partial<LinkedThread>>
+  ): ReadonlyMap<string, ReadonlyArray<LinkedThread>> {
+    return new Map([
+      [
+        issueKeyOf({ host: "github.com", repo: REPO, issueId }),
+        threads.map((thread, index) => ({
+          environmentId: EnvironmentId.make("env"),
+          threadId: ThreadId.make(`thread-${index}`),
+          status: "working" as const,
+          updatedAt: "2026-12-18T00:00:00Z",
+          createdPullRequestUrl: null,
+          ...thread,
+        })),
+      ],
+    ]);
+  }
+
+  function only(view: ReturnType<typeof boardView>) {
+    return Object.values(view.sections).flat()[0];
+  }
+
+  it("offers nothing for a thread when no thread is linked to the card's issue", () => {
+    const view = only(boardView(board(card("50", { ready: true })), ALL, linked("99", {})));
+    expect(view?.thread).toBeNull();
+    expect(view?.launchable).toBe(true);
+  });
+
+  it.each([
+    ["working", "working"],
+    ["preparing", "working"],
+    ["approval", "waiting"],
+    ["input", "waiting"],
+    ["failed", "waiting"],
+    ["waiting", "finished"],
+    ["ready", "finished"],
+    ["offline", null],
+  ] as const)("shows a %s thread as %s", (status, activity) => {
+    const view = only(
+      boardView(board(card("51", { assignees: ["guti-io"] })), ALL, linked("51", { status })),
+    );
+    expect(view?.thread?.activity).toBe(activity);
+  });
+
+  it("follows the newest linked thread and offers review of the pull request it opened", () => {
+    const view = only(
+      boardView(
+        board(card("52", { assignees: ["guti-io"] })),
+        ALL,
+        linked(
+          "52",
+          { threadId: ThreadId.make("old"), updatedAt: "2026-12-01T00:00:00Z", status: "failed" },
+          {
+            threadId: ThreadId.make("new"),
+            updatedAt: "2026-12-18T00:00:00Z",
+            status: "ready",
+            createdPullRequestUrl: "https://github.com/guti-io/workflow-harness/pull/9",
+          },
+        ),
+      ),
+    );
+    expect(view?.thread).toMatchObject({
+      threadId: "new",
+      activity: "finished",
+      reviewUrl: "https://github.com/guti-io/workflow-harness/pull/9",
+    });
+  });
+
+  it("never offers Launch on a ready card whose issue already has a thread", () => {
+    expect(
+      only(boardView(board(card("53", { ready: true })), ALL, linked("53", {})))?.launchable,
+    ).toBe(false);
   });
 });
