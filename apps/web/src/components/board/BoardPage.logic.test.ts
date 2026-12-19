@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, IssueTrackerKind, ProjectId, ThreadId } from "@t3tools/contracts";
 
 import {
   boardView,
   isProjectOfRepo,
-  issueKeyOf,
+  linkedThreadsByIssue,
+  type BoardThreadShell,
   type HarnessBoard,
   type HarnessBoardCard,
-  type LinkedThread,
 } from "./BoardPage.logic";
 
 const REPO = "guti-io/workflow-harness";
@@ -38,6 +38,7 @@ function board(...cards: ReadonlyArray<HarnessBoardCard>): HarnessBoard {
 }
 
 const ALL = { stage: null, query: "" } as const;
+const NONE = {};
 
 function groupOf(view: ReturnType<typeof boardView>, issueId: string) {
   for (const [group, cards] of Object.entries(view.sections)) {
@@ -71,7 +72,7 @@ describe("boardView", () => {
     ],
     ["held for a human", card("7", { stage: "human-held" }), "held", "held"],
   ])("puts a %s card where the harness would", (_name, input, group, tone) => {
-    expect(groupOf(boardView(board(input), ALL), input.issueId)).toEqual({ group, tone });
+    expect(groupOf(boardView(board(input), ALL, NONE), input.issueId)).toEqual({ group, tone });
   });
 
   it("drops an off-grid wayfinder ticket unless the Decision stage is selected", () => {
@@ -79,11 +80,11 @@ describe("boardView", () => {
       card("10", { stage: "wayfinder-map", ready: true }),
       card("11", { stage: "wayfinder-ticket", ready: true }),
     );
-    const all = boardView(harness, ALL);
+    const all = boardView(harness, ALL, NONE);
     expect(all.grid["wayfinder-ticket"]).toEqual([]);
     expect(groupOf(all, "11")).toBeNull();
 
-    const decisions = boardView(harness, { stage: "wayfinder-ticket", query: "" });
+    const decisions = boardView(harness, { stage: "wayfinder-ticket", query: "" }, NONE);
     expect(decisions.grid["wayfinder-ticket"].map((entry) => entry.reference)).toEqual(["#11"]);
     expect(groupOf(decisions, "11")).toEqual({ group: "ready", tone: "ready" });
   });
@@ -93,11 +94,11 @@ describe("boardView", () => {
       card("20", { stage: "triage", title: "Fix the stage grid" }),
       card("21", { stage: "implement", title: "Search cards" }),
     );
-    const view = boardView(harness, { stage: "implement", query: "fix" });
+    const view = boardView(harness, { stage: "implement", query: "fix" }, NONE);
     expect(Object.values(view.sections).flat()).toEqual([]);
     expect(view.grid.triage.map((entry) => entry.reference)).toEqual(["#20"]);
     expect(
-      Object.values(boardView(harness, { stage: null, query: "#21" }).sections)
+      Object.values(boardView(harness, { stage: null, query: "#21" }, NONE).sections)
         .flat()
         .map((entry) => entry.reference),
     ).toEqual(["#21"]);
@@ -117,6 +118,7 @@ describe("boardView", () => {
         card("32", { stage: "wayfinder-map", subIssues: { total: 4, completed: 1 } }),
       ),
       ALL,
+      NONE,
     );
     expect(view.sections.blocked[0]?.blockers.map((blocker) => blocker.reference)).toEqual([
       "guti-io/t3code#9",
@@ -135,7 +137,7 @@ describe("boardView", () => {
     ["a ready decompose card", card("43", { stage: "decompose", ready: true }), false],
     ["a claimed implement card", card("44", { assignees: ["guti-io"] }), false],
   ])("offers Launch on %s", (_name, input, launchable) => {
-    const view = boardView(board(input), ALL);
+    const view = boardView(board(input), ALL, NONE);
     expect(Object.values(view.sections).flat()[0]?.launchable).toBe(launchable);
   });
 });
@@ -150,78 +152,94 @@ describe("isProjectOfRepo", () => {
 });
 
 describe("boardView with T3 Code's linked threads", () => {
-  function linked(
-    issueId: string,
-    ...threads: ReadonlyArray<Partial<LinkedThread>>
-  ): ReadonlyMap<string, ReadonlyArray<LinkedThread>> {
-    return new Map([
-      [
-        issueKeyOf({ host: "github.com", repo: REPO, issueId }),
-        threads.map((thread, index) => ({
-          environmentId: EnvironmentId.make("env"),
-          threadId: ThreadId.make(`thread-${index}`),
-          status: "working" as const,
-          updatedAt: "2026-12-18T00:00:00Z",
-          createdPullRequestUrl: null,
-          ...thread,
-        })),
+  // Only what resolveThreadListStatus and the Board read; the rest of a shell never matters here.
+  function shell(issueId: string, overrides: object = {}): BoardThreadShell {
+    return {
+      environmentId: EnvironmentId.make("env"),
+      id: ThreadId.make(`thread-${issueId}`),
+      updatedAt: "2026-12-18T00:00:00Z",
+      pullRequests: [],
+      issues: [
+        {
+          tracker: IssueTrackerKind.make("github"),
+          host: "github.com",
+          scope: REPO,
+          key: issueId,
+          projectId: ProjectId.make("project"),
+          url: `https://github.com/${REPO}/issues/${issueId}`,
+          displayKey: `#${issueId}`,
+          title: `Issue ${issueId}`,
+          source: "manual",
+          linkedAt: "2026-12-18T00:00:00Z",
+        },
       ],
-    ]);
+      hasPendingApprovals: false,
+      hasPendingUserInput: false,
+      pendingSubagentRequest: null,
+      pendingGuestMessageCount: 0,
+      runtime: null,
+      blockedOnThreadWait: false,
+      remoteWorking: false,
+      pendingBackgroundTasks: [],
+      source: { pendingRuntimeRequest: null },
+      ...overrides,
+    } satisfies BoardThreadShell;
   }
 
-  function only(view: ReturnType<typeof boardView>) {
+  function cardFor(issueId: string, shells: ReadonlyArray<BoardThreadShell>, ready = false) {
+    const view = boardView(
+      board(card(issueId, ready ? { ready: true } : { assignees: ["guti-io"] })),
+      ALL,
+      linkedThreadsByIssue(shells),
+    );
     return Object.values(view.sections).flat()[0];
   }
 
-  it("offers nothing for a thread when no thread is linked to the card's issue", () => {
-    const view = only(boardView(board(card("50", { ready: true })), ALL, linked("99", {})));
-    expect(view?.thread).toBeNull();
-    expect(view?.launchable).toBe(true);
+  it("offers no thread actions when no thread is linked to the card's issue", () => {
+    expect(cardFor("50", [shell("99")], true)).toMatchObject({ thread: null, launchable: true });
   });
 
   it.each([
-    ["working", "working"],
-    ["preparing", "working"],
-    ["approval", "waiting"],
-    ["input", "waiting"],
-    ["failed", "waiting"],
-    ["waiting", "finished"],
-    ["ready", "finished"],
-    ["offline", null],
-  ] as const)("shows a %s thread as %s", (status, activity) => {
-    const view = only(
-      boardView(board(card("51", { assignees: ["guti-io"] })), ALL, linked("51", { status })),
-    );
-    expect(view?.thread?.activity).toBe(activity);
+    ["a running thread", { runtime: { status: "running" } }, "working"],
+    [
+      "a running thread blocked on its subagent",
+      { runtime: { status: "running" }, blockedOnThreadWait: true },
+      "working",
+    ],
+    [
+      "a thread asking for approval",
+      { runtime: { status: "running" }, hasPendingApprovals: true },
+      "waiting",
+    ],
+    ["a failed thread", { runtime: { status: "failed" } }, "waiting"],
+    ["an idle thread", { runtime: { status: "idle" } }, "finished"],
+  ])("reads %s as %s", (_name, overrides, activity) => {
+    expect(cardFor("51", [shell("51", overrides)])?.thread?.activity).toBe(activity);
   });
 
-  it("follows the newest linked thread and offers review of the pull request it opened", () => {
-    const view = only(
-      boardView(
-        board(card("52", { assignees: ["guti-io"] })),
-        ALL,
-        linked(
-          "52",
-          { threadId: ThreadId.make("old"), updatedAt: "2026-12-01T00:00:00Z", status: "failed" },
-          {
-            threadId: ThreadId.make("new"),
-            updatedAt: "2026-12-18T00:00:00Z",
-            status: "ready",
-            createdPullRequestUrl: "https://github.com/guti-io/workflow-harness/pull/9",
-          },
-        ),
-      ),
-    );
+  it("follows the newest linked thread and offers review of a pull request its session opened", () => {
+    const pullRequest = (source: string, number: number) => ({
+      host: "github.com",
+      repository: REPO,
+      number,
+      url: `https://github.com/${REPO}/pull/${number}`,
+      source,
+    });
+    const view = cardFor("52", [
+      shell("52", { id: ThreadId.make("old"), updatedAt: "2026-12-01T00:00:00Z" }),
+      shell("52", {
+        id: ThreadId.make("new"),
+        updatedAt: "2026-12-18T00:00:00Z",
+        pullRequests: [pullRequest("manual", 8), pullRequest("agent", 9)],
+      }),
+    ]);
     expect(view?.thread).toMatchObject({
       threadId: "new",
-      activity: "finished",
-      reviewUrl: "https://github.com/guti-io/workflow-harness/pull/9",
+      reviewUrl: `https://github.com/${REPO}/pull/9`,
     });
   });
 
   it("never offers Launch on a ready card whose issue already has a thread", () => {
-    expect(
-      only(boardView(board(card("53", { ready: true })), ALL, linked("53", {})))?.launchable,
-    ).toBe(false);
+    expect(cardFor("53", [shell("53")], true)?.launchable).toBe(false);
   });
 });

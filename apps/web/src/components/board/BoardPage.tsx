@@ -194,27 +194,31 @@ function CardStatusLine({ card }: { readonly card: BoardCardView }) {
   );
 }
 
+const ACTIVITY_LOOK: Record<
+  ThreadActivity,
+  { readonly icon: typeof CircleDotIcon; readonly className: string }
+> = {
+  working: { icon: CircleDotIcon, className: "text-info-foreground" },
+  waiting: { icon: MessageCircleQuestionIcon, className: "font-medium text-warning-foreground" },
+  finished: { icon: CircleCheckIcon, className: "text-success-foreground" },
+};
+
+function useActivityLabels(): Record<ThreadActivity, string> {
+  const gt = useGT();
+  return {
+    working: gt`Thread working`,
+    waiting: gt`Thread waiting on you`,
+    finished: gt`Thread finished`,
+  };
+}
+
 function ThreadActivityLine({ activity }: { readonly activity: ThreadActivity }) {
-  if (activity === "working") {
-    return (
-      <span className="flex items-center gap-1.5 text-xs text-info-foreground">
-        <CircleDotIcon aria-hidden className="size-3.5" />
-        <T>Thread working</T>
-      </span>
-    );
-  }
-  if (activity === "waiting") {
-    return (
-      <span className="flex items-center gap-1.5 text-xs font-medium text-warning-foreground">
-        <MessageCircleQuestionIcon aria-hidden className="size-3.5" />
-        <T>Thread waiting on you</T>
-      </span>
-    );
-  }
+  const labels = useActivityLabels();
+  const { icon: Icon, className } = ACTIVITY_LOOK[activity];
   return (
-    <span className="flex items-center gap-1.5 text-xs text-success-foreground">
-      <CircleCheckIcon aria-hidden className="size-3.5" />
-      <T>Thread finished</T>
+    <span className={cn("flex items-center gap-1.5 text-xs", className)}>
+      <Icon aria-hidden className="size-3.5" />
+      {labels[activity]}
     </span>
   );
 }
@@ -225,7 +229,7 @@ interface CardLaunch {
   readonly problem: string | null;
 }
 
-interface LaunchControls {
+interface CardControls {
   readonly launches: ReadonlyMap<string, CardLaunch>;
   readonly onLaunch: (card: BoardCardView) => void;
   readonly onOpenThread: (thread: CardThread) => void;
@@ -253,7 +257,7 @@ function BoardCardRow({
   onLaunch,
   onOpenThread,
   onReviewPullRequest,
-}: { readonly card: BoardCardView } & LaunchControls) {
+}: { readonly card: BoardCardView } & CardControls) {
   const stageLabels = useStageLabels();
   const launch = launches.get(card.key);
   const thread = card.thread;
@@ -287,7 +291,7 @@ function BoardCardRow({
             </span>
           ) : null}
           <CardStatusLine card={card} />
-          {card.thread?.activity ? <ThreadActivityLine activity={card.thread.activity} /> : null}
+          {thread?.activity ? <ThreadActivityLine activity={thread.activity} /> : null}
         </div>
         {launch?.problem ? (
           <p className="flex items-start gap-1.5 text-xs text-destructive-foreground">
@@ -296,7 +300,7 @@ function BoardCardRow({
           </p>
         ) : null}
       </div>
-      {card.launchable || card.thread ? (
+      {card.launchable || thread ? (
         <div className="flex shrink-0 flex-col items-end gap-1.5">
           {card.launchable ? (
             <LaunchButton pending={launch?.pending ?? false} onLaunch={() => onLaunch(card)} />
@@ -327,7 +331,7 @@ function BoardSection(
   props: {
     readonly title: string;
     readonly cards: ReadonlyArray<BoardCardView>;
-  } & LaunchControls,
+  } & CardControls,
 ) {
   if (props.cards.length === 0) return null;
   return (
@@ -378,7 +382,7 @@ function BoardContent() {
       to: "/$environmentId/$threadId",
       params: buildThreadRouteParams(threadRefOf(thread)),
     });
-  const controls: LaunchControls = {
+  const controls: CardControls = {
     launches,
     onLaunch: (card) => void onLaunch(card),
     onOpenThread: openThread,

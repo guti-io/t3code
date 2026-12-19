@@ -1,28 +1,16 @@
-import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
+import { useAtomValue } from "@effect/atom-react";
+import * as Equal from "effect/Equal";
+import { Atom } from "effect/reactivity";
 
-import { useQuietThreadShells } from "~/state/entities";
+import { environmentThreadShells } from "~/state/threads";
 
-import { issueKeyOf, type LinkedThread, type LinkedThreadsByIssue } from "./BoardPage.logic";
+import { linkedThreadsByIssue, type LinkedThreadsByIssue } from "./BoardPage.logic";
 
-/** Every loaded thread that carries an issue link, by the issue it is linked to. */
+// Equal by structure, so a change to a thread no card links to leaves the Board alone.
+const linkedThreadsByIssueAtom = Atom.make((get) =>
+  linkedThreadsByIssue(get(environmentThreadShells.quietThreadShellsAtom)),
+).pipe(Atom.withEquality(Equal.equals), Atom.withLabel("board-linked-threads"));
+
 export function useLinkedThreadsByIssue(): LinkedThreadsByIssue {
-  const shells = useQuietThreadShells();
-  const byIssue = new Map<string, LinkedThread[]>();
-  for (const shell of shells) {
-    if (!shell.issues?.length) continue;
-    const thread: LinkedThread = {
-      environmentId: shell.environmentId,
-      threadId: shell.id,
-      status: resolveThreadListStatus(shell),
-      updatedAt: shell.updatedAt,
-      createdPullRequestUrl:
-        shell.pullRequests.find((pullRequest) => pullRequest.source === "created")?.url ?? null,
-    };
-    for (const issue of shell.issues) {
-      if (issue.tracker !== "github") continue;
-      const key = issueKeyOf({ host: issue.host, repo: issue.scope, issueId: issue.key });
-      byIssue.set(key, [...(byIssue.get(key) ?? []), thread]);
-    }
-  }
-  return byIssue;
+  return useAtomValue(linkedThreadsByIssueAtom);
 }

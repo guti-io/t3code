@@ -9412,9 +9412,6 @@
       "v": "v"
     }
   ],
-  "6b5dcfae4e17d8b5": "Thread working",
-  "d504beb9fecd9386": "Thread waiting on you",
-  "4238964a5d535a8c": "Thread finished",
   "e0e542bc687568e3": "Launch",
   "b62e3e2acbd7ee75": "Held for a human",
   "c16428509d6110d8": "Search cards",
@@ -13845,6 +13842,9 @@
   "749f220ecd5e1e67": "Stopped",
   "ab8be6c842f2c9f7": "Ready to start",
   "a767505e62b8b5a1": [["reference"], " ", ["title"], ": ", ["tone"]],
+  "890716a8401f4ea5": "Thread working",
+  "1ea804ec166bcaa8": "Thread waiting on you",
+  "9931a806a8bbdd07": "Thread finished",
   "5a5b5cef22274c05": "Convertir en borrador",
   "591d0c71e4717e80": "¿Confirmar la fusión?",
   "4da923a8a4e1a3ee": "Fusionar ahora",
