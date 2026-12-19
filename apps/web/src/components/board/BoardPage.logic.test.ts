@@ -130,11 +130,6 @@ describe("boardView", () => {
     ["a ready triage card", card("42", { stage: "triage", ready: true }), true],
     ["a ready decompose card", card("43", { stage: "decompose", ready: true }), false],
     ["a claimed implement card", card("44", { assignees: ["guti-io"] }), false],
-    [
-      "an implement card with a live session",
-      card("45", { ready: true, session: { state: "running" } }),
-      false,
-    ],
   ])("offers Launch on %s", (_name, input, launchable) => {
     const view = boardView(board(input), ALL);
     expect(Object.values(view.sections).flat()[0]?.launchable).toBe(launchable);

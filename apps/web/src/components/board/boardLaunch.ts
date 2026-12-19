@@ -22,40 +22,13 @@ import { toastManager } from "~/components/ui/toast";
 import { DEFAULT_INTERACTION_MODE } from "~/types";
 
 import { isProjectOfRepo, type BoardCardView } from "./BoardPage.logic";
-import { HARNESS_URL } from "./harnessBoard";
+import { HARNESS_URL, prepareHarnessLaunch, releaseHarnessClaim } from "./harnessBoard";
 
 export type LaunchOutcome =
   | { readonly _tag: "started" }
-  /** Nothing was claimed: the card can be launched again once the reason is fixed. */
-  | { readonly _tag: "refused"; readonly message: string }
-  /** The issue was claimed and the thread did not start; `released` says whether the claim was given back. */
-  | { readonly _tag: "failed"; readonly message: string; readonly released: boolean };
+  | { readonly _tag: "problem"; readonly message: string };
 
-interface PreparedLaunch {
-  readonly branch: string;
-  readonly firstMessage: string;
-  readonly clearedLabels: ReadonlyArray<string>;
-}
-
-async function postToHarness(path: string, body: unknown): Promise<Response> {
-  return fetch(`${HARNESS_URL}${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
-
-async function harnessErrorMessage(response: Response): Promise<string | null> {
-  const body: unknown = await response.json().catch(() => null);
-  const message = (body as { error?: { message?: unknown } } | null)?.error?.message;
-  return typeof message === "string" ? message : null;
-}
-
-/**
- * Launches a ready card: everything that can fail without side effects is checked first, then the
- * harness claims the issue, then T3 Code starts the thread the way the composer does. A thread that
- * fails to start hands the claim back so the issue is never left assigned with nothing behind it.
- */
+/** A thread that fails to start hands its claim back, so an issue is never left assigned with nothing behind it. */
 export function useBoardLaunch(): (card: BoardCardView) => Promise<LaunchOutcome> {
   const gt = useGT();
   const navigate = useNavigate();
@@ -86,15 +59,15 @@ export function useBoardLaunch(): (card: BoardCardView) => Promise<LaunchOutcome
   };
 
   return async (card) => {
+    const refused = (message: string): LaunchOutcome => ({ _tag: "problem", message });
     const own = projects.filter((project) =>
       isProjectOfRepo(project.repositoryIdentity, card.repo),
     );
     const target = resolveIssueLinkTarget({ url: card.url, projects: own });
     if (target === null) {
-      return {
-        _tag: "refused",
-        message: gt`No T3 Code project is linked to ${{ repo: card.repo }}. Add the repository as a project first.`,
-      };
+      return refused(
+        gt`Not launched: no T3 Code project is linked to ${{ repo: card.repo }}. Add the repository as a project first.`,
+      );
     }
     const { project, ref } = target;
     const environmentId = project.environmentId;
@@ -113,101 +86,115 @@ export function useBoardLaunch(): (card: BoardCardView) => Promise<LaunchOutcome
       now: Date.now(),
     }).selection;
     if (modelSelection === null) {
-      return {
-        _tag: "refused",
-        message: gt`${{ project: project.title }} has no default model. Pick one in its settings first.`,
-      };
+      return refused(
+        gt`Not launched: ${{ project: project.title }} has no default model. Pick one in its settings first.`,
+      );
     }
     const baseBranch = await defaultBranch(environmentId, project.workspaceRoot);
     if (baseBranch === null) {
-      return {
-        _tag: "refused",
-        message: gt`Could not find the default branch of ${{ project: project.title }}.`,
-      };
+      return refused(
+        gt`Not launched: could not find the default branch of ${{ project: project.title }}.`,
+      );
     }
 
-    const prepareResponse = await postToHarness("/api/prepare-launch", {
-      repo: card.repo,
-      issueId: card.issueId,
-    }).catch(() => null);
-    if (prepareResponse === null) {
-      return { _tag: "refused", message: gt`Can't reach the harness at ${{ url: HARNESS_URL }}.` };
+    const issue = { repo: card.repo, issueId: card.issueId };
+    const preparation = await prepareHarnessLaunch(issue);
+    if (preparation._tag === "unreachable") {
+      return refused(gt`Not launched: can't reach the harness at ${{ url: HARNESS_URL }}.`);
     }
-    if (!prepareResponse.ok) {
-      return {
-        _tag: "refused",
-        message:
-          (await harnessErrorMessage(prepareResponse)) ?? gt`The harness refused the launch.`,
-      };
+    if (preparation._tag === "refused") {
+      return refused(
+        preparation.reason === null
+          ? gt`Not launched: the harness refused the launch.`
+          : gt`Not launched: ${{ reason: preparation.reason }}`,
+      );
     }
-    const prepared = (await prepareResponse.json()) as PreparedLaunch;
+
+    const giveBack = async (
+      reason: string,
+      clearedLabels: ReadonlyArray<string>,
+    ): Promise<LaunchOutcome> => {
+      const release = await releaseHarnessClaim(issue, clearedLabels);
+      if (release.released) {
+        return refused(gt`Launch failed and the claim was released: ${{ reason }}`);
+      }
+      return refused(
+        release.reason === null
+          ? gt`Launch failed and the claim could not be released, so ${{ reference: card.reference }} is still assigned: ${{ reason }}`
+          : gt`Launch failed and the claim could not be released, so ${{ reference: card.reference }} is still assigned: ${{ reason }} The harness said: ${{ releaseReason: release.reason }}`,
+      );
+    };
+    if (preparation._tag === "unreadable") {
+      return giveBack(gt`the harness sent an answer this page can't read.`, []);
+    }
+    const prepared = preparation.prepared;
 
     const threadId = newThreadId();
-    const title = `${card.reference} ${card.title}`;
     const runtimeMode = projectSettings.defaultRuntimeMode;
     const createdAt = new Date().toISOString();
-    const started = await startTurn({
-      environmentId,
-      input: {
-        threadId,
-        message: {
-          messageId: newMessageId(),
-          role: "user",
-          text: prepared.firstMessage,
-          attachments: [],
-        },
-        modelSelection,
-        runtimeMode,
-        interactionMode: DEFAULT_INTERACTION_MODE,
-        bootstrap: {
-          createThread: {
-            projectId: project.id,
-            title,
-            modelSelection,
-            runtimeMode,
-            interactionMode: DEFAULT_INTERACTION_MODE,
-            branch: prepared.branch,
-            worktreePath: null,
-            createdAt,
+    const startThread = () =>
+      startTurn({
+        environmentId,
+        input: {
+          threadId,
+          message: {
+            messageId: newMessageId(),
+            role: "user",
+            text: prepared.firstMessage,
+            attachments: [],
           },
-          prepareWorktree: {
-            projectCwd: project.workspaceRoot,
-            baseBranch,
-            branch: prepared.branch,
-            startFromOrigin: true,
-            requireWorktree: true,
+          modelSelection,
+          runtimeMode,
+          interactionMode: DEFAULT_INTERACTION_MODE,
+          bootstrap: {
+            createThread: {
+              projectId: project.id,
+              title: `${card.reference} ${card.title}`,
+              modelSelection,
+              runtimeMode,
+              interactionMode: DEFAULT_INTERACTION_MODE,
+              branch: prepared.branch,
+              worktreePath: null,
+              createdAt,
+            },
+            prepareWorktree: {
+              projectCwd: project.workspaceRoot,
+              baseBranch,
+              branch: prepared.branch,
+              startFromOrigin: true,
+              requireWorktree: true,
+            },
           },
-          runSetupScript: true,
+          createdAt,
         },
-        createdAt,
-      },
-    });
-
-    if (started._tag === "Failure") {
-      const message =
-        errorDisplayMessage(squashAtomCommandFailure(started)) ?? gt`The thread did not start.`;
-      const releaseResponse = await postToHarness("/api/release", {
-        repo: card.repo,
-        issueId: card.issueId,
-        clearedLabels: prepared.clearedLabels,
-      }).catch(() => null);
-      return { _tag: "failed", message, released: releaseResponse?.ok === true };
+      });
+    const failure = await startThread().then(
+      (started) => (started._tag === "Failure" ? squashAtomCommandFailure(started) : null),
+      (cause: unknown) => cause ?? new Error("The thread did not start."),
+    );
+    if (failure !== null) {
+      return giveBack(
+        errorDisplayMessage(failure) ?? gt`the thread did not start.`,
+        prepared.clearedLabels,
+      );
     }
 
-    // The thread is running; a missing link is worth knowing but not worth stopping it over.
-    const linked = await linkIssue({
-      environmentId,
-      input: {
-        threadId,
-        ...ref,
-        host: ref.host ?? new URL(card.url).host,
-        url: card.url,
-        displayKey: card.reference,
-        title: card.title,
-        source: "manual",
-      },
-    });
-    if (linked._tag === "Failure") {
+    const link = () =>
+      linkIssue({
+        environmentId,
+        input: {
+          threadId,
+          ...ref,
+          host: ref.host ?? new URL(card.url).host,
+          url: card.url,
+          displayKey: card.reference,
+          title: card.title,
+          source: "manual",
+        },
+      });
+    const firstLink = await link();
+    const linked = firstLink._tag === "Success" ? firstLink : await link();
+    if (linked._tag !== "Success") {
       toastManager.add({
         type: "error",
         title: gt`The thread started, but linking it to ${{ reference: card.reference }} failed`,
@@ -217,7 +204,7 @@ export function useBoardLaunch(): (card: BoardCardView) => Promise<LaunchOutcome
     await navigate({
       to: "/$environmentId/$threadId",
       params: buildThreadRouteParams(scopeThreadRef(environmentId, threadId)),
-    });
+    }).catch(() => undefined);
     return { _tag: "started" };
   };
 }

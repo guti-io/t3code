@@ -25,7 +25,7 @@ import {
   type CardTone,
   type HarnessStage,
 } from "./BoardPage.logic";
-import { useBoardLaunch, type LaunchOutcome } from "./boardLaunch";
+import { useBoardLaunch } from "./boardLaunch";
 import { HARNESS_URL, harnessBoardAtom } from "./harnessBoard";
 
 const SQUARE_CLASS: Record<CardTone, string> = {
@@ -176,60 +176,39 @@ function CardStatusLine({ card }: { readonly card: BoardCardView }) {
   );
 }
 
-type LaunchProblemOutcome = Exclude<LaunchOutcome, { _tag: "started" }>;
-
-function LaunchProblem({ outcome }: { readonly outcome: LaunchProblemOutcome }) {
-  return (
-    <p className="flex items-start gap-1.5 text-xs text-destructive-foreground">
-      <CircleAlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-      {outcome._tag === "refused" ? (
-        <T>
-          Not launched: <Var>{outcome.message}</Var>
-        </T>
-      ) : outcome.released ? (
-        <T>
-          Launch failed and the claim was released: <Var>{outcome.message}</Var>
-        </T>
-      ) : (
-        <T>
-          Launch failed and the claim could not be released, so the issue is still assigned:{" "}
-          <Var>{outcome.message}</Var>
-        </T>
-      )}
-    </p>
-  );
+/** Kept by card above the sections, so a poll that moves the card while it launches keeps the message. */
+interface CardLaunch {
+  readonly pending: boolean;
+  readonly problem: string | null;
 }
 
-function LaunchButton(props: {
-  readonly card: BoardCardView;
-  readonly onProblem: (problem: LaunchProblemOutcome | null) => void;
-}) {
-  const launch = useBoardLaunch();
-  const [pending, setPending] = useState(false);
-  const onLaunch = async () => {
-    setPending(true);
-    props.onProblem(null);
-    const outcome = await launch(props.card);
-    setPending(false);
-    if (outcome._tag !== "started") props.onProblem(outcome);
-  };
+interface LaunchControls {
+  readonly launches: ReadonlyMap<string, CardLaunch>;
+  readonly onLaunch: (card: BoardCardView) => void;
+}
+
+function LaunchButton(props: { readonly pending: boolean; readonly onLaunch: () => void }) {
   return (
     <Button
       size="compact"
       variant="outline"
       className="shrink-0"
-      disabled={pending}
-      onClick={() => void onLaunch()}
+      disabled={props.pending}
+      onClick={props.onLaunch}
     >
-      {pending ? <Spinner aria-hidden /> : <RocketIcon aria-hidden />}
+      {props.pending ? <Spinner aria-hidden /> : <RocketIcon aria-hidden />}
       <T>Launch</T>
     </Button>
   );
 }
 
-function BoardCardRow({ card }: { readonly card: BoardCardView }) {
+function BoardCardRow({
+  card,
+  launches,
+  onLaunch,
+}: { readonly card: BoardCardView } & LaunchControls) {
   const stageLabels = useStageLabels();
-  const [launchProblem, setLaunchProblem] = useState<LaunchProblemOutcome | null>(null);
+  const launch = launches.get(card.key);
   return (
     <li className="flex items-center gap-4 rounded-lg border bg-card px-4 py-3">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -261,17 +240,26 @@ function BoardCardRow({ card }: { readonly card: BoardCardView }) {
           ) : null}
           <CardStatusLine card={card} />
         </div>
-        {launchProblem ? <LaunchProblem outcome={launchProblem} /> : null}
+        {launch?.problem ? (
+          <p className="flex items-start gap-1.5 text-xs text-destructive-foreground">
+            <CircleAlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+            {launch.problem}
+          </p>
+        ) : null}
       </div>
-      {card.launchable ? <LaunchButton card={card} onProblem={setLaunchProblem} /> : null}
+      {card.launchable ? (
+        <LaunchButton pending={launch?.pending ?? false} onLaunch={() => onLaunch(card)} />
+      ) : null}
     </li>
   );
 }
 
-function BoardSection(props: {
-  readonly title: string;
-  readonly cards: ReadonlyArray<BoardCardView>;
-}) {
+function BoardSection(
+  props: {
+    readonly title: string;
+    readonly cards: ReadonlyArray<BoardCardView>;
+  } & LaunchControls,
+) {
   if (props.cards.length === 0) return null;
   return (
     <section className="flex flex-col gap-2">
@@ -281,7 +269,12 @@ function BoardSection(props: {
       </h2>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {props.cards.map((card) => (
-          <BoardCardRow key={card.key} card={card} />
+          <BoardCardRow
+            key={card.key}
+            card={card}
+            launches={props.launches}
+            onLaunch={props.onLaunch}
+          />
         ))}
       </ul>
     </section>
@@ -293,6 +286,19 @@ function BoardContent() {
   const read = AsyncResult.getOrElse(useAtomValue(harnessBoardAtom), () => null);
   const [stage, setStage] = useState<HarnessStage | null>(null);
   const [query, setQuery] = useState("");
+  const launch = useBoardLaunch();
+  const [launches, setLaunches] = useState<ReadonlyMap<string, CardLaunch>>(new Map());
+  const setLaunch = (key: string, next: CardLaunch) =>
+    setLaunches((current) => new Map(current).set(key, next));
+  const onLaunch = async (card: BoardCardView) => {
+    setLaunch(card.key, { pending: true, problem: null });
+    const outcome = await launch(card);
+    setLaunch(card.key, {
+      pending: false,
+      problem: outcome._tag === "problem" ? outcome.message : null,
+    });
+  };
+  const controls: LaunchControls = { launches, onLaunch: (card) => void onLaunch(card) };
 
   if (read === null) {
     return (
@@ -333,16 +339,18 @@ function BoardContent() {
         aria-label={gt`Search cards`}
         placeholder={gt`Search cards`}
       />
-      <BoardSection title={gt`In progress`} cards={view.sections["in-progress"]} />
+      <BoardSection {...controls} title={gt`In progress`} cards={view.sections["in-progress"]} />
       <BoardSection
+        {...controls}
         title={gt({ context: "heading, issues ready to start" })`Ready`}
         cards={view.sections.ready}
       />
       <BoardSection
+        {...controls}
         title={gt({ context: "heading, blocked issues" })`Blocked`}
         cards={view.sections.blocked}
       />
-      <BoardSection title={gt`Human held`} cards={view.sections.held} />
+      <BoardSection {...controls} title={gt`Human held`} cards={view.sections.held} />
     </>
   );
 }
