@@ -145,7 +145,7 @@ function activityOf(shell: BoardThreadShell): ThreadActivity | null {
 const GITHUB_TRACKER = IssueTrackerKind.make("github");
 
 /** The key a card's issue and a thread's issue link share. */
-export function issueKeyOf(issue: {
+function issueKeyOf(issue: {
   readonly host: string;
   readonly repo: string;
   readonly issueId: string;
