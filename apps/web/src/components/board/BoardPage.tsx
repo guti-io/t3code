@@ -1,13 +1,28 @@
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT, Var } from "gt-react";
-import { CircleAlertIcon, CircleDashedIcon, LockIcon, RocketIcon, UserIcon } from "lucide-react";
-import { useState } from "react";
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CircleDashedIcon,
+  CircleDotIcon,
+  LockIcon,
+  MessageCircleQuestionIcon,
+  MessagesSquareIcon,
+  RocketIcon,
+  UserIcon,
+} from "lucide-react";
+import { useState, type MouseEvent } from "react";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { useNavigate } from "@tanstack/react-router";
 
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
+import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
+import { buildThreadRouteParams } from "~/threadRoutes";
 
+import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
@@ -21,11 +36,14 @@ import {
   HARNESS_STAGES,
   type BoardCardView,
   type BoardView,
+  type CardThread,
+  type ThreadActivity,
   type CardStatus,
   type CardTone,
   type HarnessStage,
 } from "./BoardPage.logic";
 import { useBoardLaunch } from "./boardLaunch";
+import { useLinkedThreadsByIssue } from "./boardThreads";
 import { HARNESS_URL, harnessBoardAtom } from "./harnessBoard";
 
 const SQUARE_CLASS: Record<CardTone, string> = {
@@ -176,15 +194,46 @@ function CardStatusLine({ card }: { readonly card: BoardCardView }) {
   );
 }
 
+const ACTIVITY_LOOK: Record<
+  ThreadActivity,
+  { readonly icon: typeof CircleDotIcon; readonly className: string }
+> = {
+  working: { icon: CircleDotIcon, className: "text-info-foreground" },
+  waiting: { icon: MessageCircleQuestionIcon, className: "font-medium text-warning-foreground" },
+  finished: { icon: CircleCheckIcon, className: "text-success-foreground" },
+};
+
+function useActivityLabels(): Record<ThreadActivity, string> {
+  const gt = useGT();
+  return {
+    working: gt`Thread working`,
+    waiting: gt`Thread waiting on you`,
+    finished: gt`Thread finished`,
+  };
+}
+
+function ThreadActivityLine({ activity }: { readonly activity: ThreadActivity }) {
+  const labels = useActivityLabels();
+  const { icon: Icon, className } = ACTIVITY_LOOK[activity];
+  return (
+    <span className={cn("flex items-center gap-1.5 text-xs", className)}>
+      <Icon aria-hidden className="size-3.5" />
+      {labels[activity]}
+    </span>
+  );
+}
+
 /** Kept by card above the sections, so a poll that moves the card while it launches keeps the message. */
 interface CardLaunch {
   readonly pending: boolean;
   readonly problem: string | null;
 }
 
-interface LaunchControls {
+interface CardControls {
   readonly launches: ReadonlyMap<string, CardLaunch>;
   readonly onLaunch: (card: BoardCardView) => void;
+  readonly onOpenThread: (thread: CardThread) => void;
+  readonly onReviewPullRequest: (event: MouseEvent<HTMLElement>, thread: CardThread) => void;
 }
 
 function LaunchButton(props: { readonly pending: boolean; readonly onLaunch: () => void }) {
@@ -206,9 +255,12 @@ function BoardCardRow({
   card,
   launches,
   onLaunch,
-}: { readonly card: BoardCardView } & LaunchControls) {
+  onOpenThread,
+  onReviewPullRequest,
+}: { readonly card: BoardCardView } & CardControls) {
   const stageLabels = useStageLabels();
   const launch = launches.get(card.key);
+  const thread = card.thread;
   return (
     <li className="flex items-center gap-4 rounded-lg border bg-card px-4 py-3">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -239,6 +291,7 @@ function BoardCardRow({
             </span>
           ) : null}
           <CardStatusLine card={card} />
+          {thread?.activity ? <ThreadActivityLine activity={thread.activity} /> : null}
         </div>
         {launch?.problem ? (
           <p className="flex items-start gap-1.5 text-xs text-destructive-foreground">
@@ -247,8 +300,28 @@ function BoardCardRow({
           </p>
         ) : null}
       </div>
-      {card.launchable ? (
-        <LaunchButton pending={launch?.pending ?? false} onLaunch={() => onLaunch(card)} />
+      {card.launchable || thread ? (
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
+          {card.launchable ? (
+            <LaunchButton pending={launch?.pending ?? false} onLaunch={() => onLaunch(card)} />
+          ) : null}
+          {thread ? (
+            <Button size="compact" variant="outline" onClick={() => onOpenThread(thread)}>
+              <MessagesSquareIcon aria-hidden />
+              <T>Open thread</T>
+            </Button>
+          ) : null}
+          {thread?.reviewUrl ? (
+            <Button
+              size="compact"
+              variant="outline"
+              onClick={(event) => onReviewPullRequest(event, thread)}
+            >
+              <PullRequestGlyph.pullRequest aria-hidden />
+              <T>Review pull request</T>
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </li>
   );
@@ -258,7 +331,7 @@ function BoardSection(
   props: {
     readonly title: string;
     readonly cards: ReadonlyArray<BoardCardView>;
-  } & LaunchControls,
+  } & CardControls,
 ) {
   if (props.cards.length === 0) return null;
   return (
@@ -274,6 +347,8 @@ function BoardSection(
             card={card}
             launches={props.launches}
             onLaunch={props.onLaunch}
+            onOpenThread={props.onOpenThread}
+            onReviewPullRequest={props.onReviewPullRequest}
           />
         ))}
       </ul>
@@ -298,7 +373,26 @@ function BoardContent() {
       problem: outcome._tag === "problem" ? outcome.message : null,
     });
   };
-  const controls: LaunchControls = { launches, onLaunch: (card) => void onLaunch(card) };
+  const threads = useLinkedThreadsByIssue();
+  const navigate = useNavigate();
+  const openPrLink = useOpenPrLink();
+  const threadRefOf = (thread: CardThread) => scopeThreadRef(thread.environmentId, thread.threadId);
+  const openThread = (thread: CardThread) =>
+    void navigate({
+      to: "/$environmentId/$threadId",
+      params: buildThreadRouteParams(threadRefOf(thread)),
+    });
+  const controls: CardControls = {
+    launches,
+    onLaunch: (card) => void onLaunch(card),
+    onOpenThread: openThread,
+    // The review opens beside its thread, as the sidebar's pull request chip does.
+    onReviewPullRequest: (event, thread) => {
+      if (thread.reviewUrl && openPrLink(event, thread.reviewUrl, threadRefOf(thread))) {
+        openThread(thread);
+      }
+    },
+  };
 
   if (read === null) {
     return (
@@ -328,7 +422,7 @@ function BoardContent() {
     );
   }
 
-  const view = boardView(read.board, { stage, query });
+  const view = boardView(read.board, { stage, query }, threads);
   return (
     <>
       <StageGrid grid={view.grid} selected={stage} onSelect={setStage} />

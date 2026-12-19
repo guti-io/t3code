@@ -2,6 +2,18 @@
 // The tone rule and the off-grid rule mirror the harness's own client (src/web/gridTone.ts and
 // src/web/offGridTickets.ts in guti-io/workflow-harness), so a card reads the same in both places.
 
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import {
+  resolveThreadListStatus,
+  type ThreadListStatus,
+  type ThreadListStatusInput,
+} from "@t3tools/client-runtime/state/thread-status";
+import {
+  IssueTrackerKind,
+  threadIssueKeyOf,
+  type EnvironmentId,
+  type ThreadId,
+} from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 
 export const HARNESS_STAGES = [
@@ -79,6 +91,105 @@ export interface BoardCardView {
   }>;
   readonly tickets: { readonly closed: number; readonly total: number } | null;
   readonly launchable: boolean;
+  /** The newest T3 Code thread linked to this issue. */
+  readonly thread: CardThread | null;
+}
+
+export type ThreadActivity = "working" | "waiting" | "finished";
+
+/** The fields of a T3 Code thread shell the Board reads. */
+export type BoardThreadShell = ThreadListStatusInput &
+  Pick<EnvironmentThreadShell, "environmentId" | "id" | "updatedAt" | "pullRequests" | "issues">;
+
+export interface LinkedThread {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  /** Null while the thread's server is unreachable: the card shows no state rather than a stale one. */
+  readonly activity: ThreadActivity | null;
+  readonly updatedAt: string;
+  /** The pull request this thread's session opened or linked, if any. */
+  readonly reviewUrl: string | null;
+}
+
+export type CardThread = Omit<LinkedThread, "updatedAt">;
+
+/** Linked threads by `issueKeyOf`. A plain record, so an unchanged index compares equal. */
+export type LinkedThreadsByIssue = Readonly<Record<string, ReadonlyArray<LinkedThread>>>;
+
+// A failed run waits on the operator as much as a question does; an idle runtime has finished its turn.
+const ACTIVITY_OF_STATUS: Record<ThreadListStatus, ThreadActivity | null> = {
+  preparing: "working",
+  working: "working",
+  approval: "waiting",
+  input: "waiting",
+  action: "waiting",
+  request: "waiting",
+  failed: "waiting",
+  limited: "waiting",
+  waiting: "finished",
+  ready: "finished",
+  connecting: null,
+  reconnecting: null,
+  offline: null,
+};
+
+const REVIEWED_SOURCES: ReadonlySet<string> = new Set(["created", "agent"]);
+
+function activityOf(shell: BoardThreadShell): ThreadActivity | null {
+  const status = resolveThreadListStatus(shell);
+  // T3 Code reads a thread blocked on its own subagent as waiting; on the board it is still at work.
+  if (status === "waiting" && shell.runtime?.status === "running") return "working";
+  return ACTIVITY_OF_STATUS[status];
+}
+
+const GITHUB_TRACKER = IssueTrackerKind.make("github");
+
+/** The key a card's issue and a thread's issue link share. */
+function issueKeyOf(issue: {
+  readonly host: string;
+  readonly repo: string;
+  readonly issueId: string;
+}): string {
+  return threadIssueKeyOf({
+    tracker: GITHUB_TRACKER,
+    host: issue.host,
+    scope: issue.repo,
+    key: issue.issueId,
+  });
+}
+
+/** Indexes loaded threads by the GitHub issues they are linked to. */
+export function linkedThreadsByIssue(
+  shells: ReadonlyArray<BoardThreadShell>,
+): LinkedThreadsByIssue {
+  const byIssue: Record<string, LinkedThread[]> = {};
+  for (const shell of shells) {
+    const issues = (shell.issues ?? []).filter((issue) => issue.tracker === GITHUB_TRACKER);
+    if (issues.length === 0) continue;
+    const thread: LinkedThread = {
+      environmentId: shell.environmentId,
+      threadId: shell.id,
+      activity: activityOf(shell),
+      updatedAt: shell.updatedAt,
+      reviewUrl:
+        shell.pullRequests.find((pullRequest) => REVIEWED_SOURCES.has(pullRequest.source))?.url ??
+        null,
+    };
+    for (const issue of issues) {
+      const key = issueKeyOf({ host: issue.host, repo: issue.scope, issueId: issue.key });
+      (byIssue[key] ??= []).push(thread);
+    }
+  }
+  return byIssue;
+}
+
+function cardThread(threads: ReadonlyArray<LinkedThread> | undefined): CardThread | null {
+  const newest = threads?.toSorted((left, right) =>
+    right.updatedAt.localeCompare(left.updatedAt),
+  )[0];
+  if (newest === undefined) return null;
+  const { updatedAt: _updatedAt, ...thread } = newest;
+  return thread;
 }
 
 export interface BoardFilter {
@@ -140,8 +251,23 @@ function reference(
   return issue.repo === fromRepo ? local : `${issue.repo}${local}`;
 }
 
-function toView(board: HarnessBoard, card: HarnessBoardCard): BoardCardView {
+function urlHost(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "";
+  }
+}
+
+function toView(
+  board: HarnessBoard,
+  card: HarnessBoardCard,
+  threads: LinkedThreadsByIssue,
+): BoardCardView {
   const cardTone = tone(card);
+  const thread = cardThread(
+    threads[issueKeyOf({ host: urlHost(card.url), repo: card.repo, issueId: card.issueId })],
+  );
   return {
     key: `${card.repo}#${card.issueId}`,
     repo: card.repo,
@@ -162,9 +288,12 @@ function toView(board: HarnessBoard, card: HarnessBoardCard): BoardCardView {
       card.labels.includes("spec") && card.subIssues && card.subIssues.total > 0
         ? { closed: card.subIssues.completed, total: card.subIssues.total }
         : null,
+    // A loaded thread on the issue means it was launched already, whatever its claim says now.
     launchable:
+      thread === null &&
       LAUNCHABLE_STAGES.includes(card.stage) &&
       (cardTone === "ready" || cardTone === "ready-paired"),
+    thread,
   };
 }
 
@@ -173,7 +302,11 @@ function matches(card: HarnessBoardCard, view: BoardCardView, needle: string): b
   return `${view.title} ${view.reference} ${card.issueId}`.toLowerCase().includes(needle);
 }
 
-export function boardView(board: HarnessBoard, filter: BoardFilter): BoardView {
+export function boardView(
+  board: HarnessBoard,
+  filter: BoardFilter,
+  threads: LinkedThreadsByIssue,
+): BoardView {
   const reposWithMap = new Set(
     board.cards.filter((card) => card.stage === "wayfinder-map").map((card) => card.repo),
   );
@@ -192,7 +325,7 @@ export function boardView(board: HarnessBoard, filter: BoardFilter): BoardView {
 
   for (const card of board.cards) {
     if (!showOffGrid && isOffGrid(card, reposWithMap)) continue;
-    const view = toView(board, card);
+    const view = toView(board, card, threads);
     grid[card.stage].push(view);
     if ((filter.stage === null || card.stage === filter.stage) && matches(card, view, needle)) {
       sections[GROUP_OF_TONE[view.tone]].push(view);
