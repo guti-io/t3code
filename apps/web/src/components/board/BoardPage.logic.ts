@@ -63,6 +63,7 @@ export type CardStatus =
 export interface BoardCardView {
   readonly key: string;
   readonly repo: string;
+  readonly issueId: string;
   readonly reference: string;
   readonly title: string;
   readonly url: string;
@@ -77,6 +78,7 @@ export interface BoardCardView {
     readonly url: string;
   }>;
   readonly tickets: { readonly closed: number; readonly total: number } | null;
+  readonly launchable: boolean;
 }
 
 export interface BoardFilter {
@@ -106,6 +108,9 @@ function tone(card: HarnessBoardCard): CardTone {
   if (card.assignees.length > 0 || card.claimedWithoutSession) return "claimed";
   return "held";
 }
+
+// The harness prepares launches for these two stages only; every other stage launches from its own page.
+const LAUNCHABLE_STAGES: ReadonlyArray<HarnessStage> = ["implement", "triage"];
 
 function status(card: HarnessBoardCard, cardTone: CardTone): CardStatus | null {
   if (card.session) return card.session.state;
@@ -140,6 +145,7 @@ function toView(board: HarnessBoard, card: HarnessBoardCard): BoardCardView {
   return {
     key: `${card.repo}#${card.issueId}`,
     repo: card.repo,
+    issueId: card.issueId,
     reference: reference(board, card.repo, card),
     title: card.title,
     url: card.url,
@@ -156,6 +162,9 @@ function toView(board: HarnessBoard, card: HarnessBoardCard): BoardCardView {
       card.labels.includes("spec") && card.subIssues && card.subIssues.total > 0
         ? { closed: card.subIssues.completed, total: card.subIssues.total }
         : null,
+    launchable:
+      LAUNCHABLE_STAGES.includes(card.stage) &&
+      (cardTone === "ready" || cardTone === "ready-paired"),
   };
 }
 
@@ -190,4 +199,16 @@ export function boardView(board: HarnessBoard, filter: BoardFilter): BoardView {
     }
   }
   return { grid, sections };
+}
+
+/**
+ * Whether a T3 Code project's own repository is the card's repo. Issue-link resolution also lends
+ * another project on the same host for reading, which must never become where a launch runs.
+ */
+export function isProjectOfRepo(
+  identity: { readonly owner?: string; readonly name?: string } | null | undefined,
+  repo: string,
+): boolean {
+  if (!identity?.owner || !identity.name) return false;
+  return `${identity.owner}/${identity.name}`.toLowerCase() === repo.toLowerCase();
 }

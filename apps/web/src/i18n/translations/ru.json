@@ -10315,6 +10315,29 @@
       "v": "v"
     }
   ],
+  "7bc2b87453a399c2": [
+    "Not launched: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b6f7d5dad1e67aa9": [
+    "Launch failed and the claim was released: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "09f4e9d7caa7f8fc": [
+    "Launch failed and the claim could not be released, so the issue is still assigned:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "e0e542bc687568e3": "Launch",
   "b62e3e2acbd7ee75": "Held for a human",
   "c16428509d6110d8": "Search cards",
   "9f6c523d5c8281ea": "In progress",
@@ -11476,6 +11499,17 @@
     "."
   ],
   "dbad91ad4cf6f8e4": "Board",
+  "05acc7d7dca10209": [
+    "No T3 Code project is linked to ",
+    ["repo"],
+    ". Add the repository as a project first."
+  ],
+  "a777373919a46c9d": [["project"], " has no default model. Pick one in its settings first."],
+  "4ff3c95358aaa531": ["Could not find the default branch of ", ["project"], "."],
+  "c72d334858251f50": ["Can't reach the harness at ", ["url"], "."],
+  "9443b1b5fae31383": "The harness refused the launch.",
+  "6ccb47f1b066da1e": "The thread did not start.",
+  "71468c28989be8f1": ["The thread started, but linking it to ", ["reference"], " failed"],
   "3ec95125ff90f5aa": [
     "Ожидание · ",
     {

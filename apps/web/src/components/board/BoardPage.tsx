@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT, Var } from "gt-react";
-import { CircleDashedIcon, LockIcon, UserIcon } from "lucide-react";
+import { CircleAlertIcon, CircleDashedIcon, LockIcon, RocketIcon, UserIcon } from "lucide-react";
 import { useState } from "react";
 
 import { isElectron } from "~/env";
@@ -9,6 +9,8 @@ import { cn } from "~/lib/utils";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
 
 import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { Spinner } from "../ui/spinner";
 import { Input } from "../ui/input";
 import { SidebarInset } from "../ui/sidebar";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
@@ -23,6 +25,7 @@ import {
   type CardTone,
   type HarnessStage,
 } from "./BoardPage.logic";
+import { useBoardLaunch, type LaunchOutcome } from "./boardLaunch";
 import { HARNESS_URL, harnessBoardAtom } from "./harnessBoard";
 
 const SQUARE_CLASS: Record<CardTone, string> = {
@@ -173,8 +176,60 @@ function CardStatusLine({ card }: { readonly card: BoardCardView }) {
   );
 }
 
+type LaunchProblemOutcome = Exclude<LaunchOutcome, { _tag: "started" }>;
+
+function LaunchProblem({ outcome }: { readonly outcome: LaunchProblemOutcome }) {
+  return (
+    <p className="flex items-start gap-1.5 text-xs text-destructive-foreground">
+      <CircleAlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+      {outcome._tag === "refused" ? (
+        <T>
+          Not launched: <Var>{outcome.message}</Var>
+        </T>
+      ) : outcome.released ? (
+        <T>
+          Launch failed and the claim was released: <Var>{outcome.message}</Var>
+        </T>
+      ) : (
+        <T>
+          Launch failed and the claim could not be released, so the issue is still assigned:{" "}
+          <Var>{outcome.message}</Var>
+        </T>
+      )}
+    </p>
+  );
+}
+
+function LaunchButton(props: {
+  readonly card: BoardCardView;
+  readonly onProblem: (problem: LaunchProblemOutcome | null) => void;
+}) {
+  const launch = useBoardLaunch();
+  const [pending, setPending] = useState(false);
+  const onLaunch = async () => {
+    setPending(true);
+    props.onProblem(null);
+    const outcome = await launch(props.card);
+    setPending(false);
+    if (outcome._tag !== "started") props.onProblem(outcome);
+  };
+  return (
+    <Button
+      size="compact"
+      variant="outline"
+      className="shrink-0"
+      disabled={pending}
+      onClick={() => void onLaunch()}
+    >
+      {pending ? <Spinner aria-hidden /> : <RocketIcon aria-hidden />}
+      <T>Launch</T>
+    </Button>
+  );
+}
+
 function BoardCardRow({ card }: { readonly card: BoardCardView }) {
   const stageLabels = useStageLabels();
+  const [launchProblem, setLaunchProblem] = useState<LaunchProblemOutcome | null>(null);
   return (
     <li className="flex items-center gap-4 rounded-lg border bg-card px-4 py-3">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -206,7 +261,9 @@ function BoardCardRow({ card }: { readonly card: BoardCardView }) {
           ) : null}
           <CardStatusLine card={card} />
         </div>
+        {launchProblem ? <LaunchProblem outcome={launchProblem} /> : null}
       </div>
+      {card.launchable ? <LaunchButton card={card} onProblem={setLaunchProblem} /> : null}
     </li>
   );
 }
