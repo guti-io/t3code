@@ -239,7 +239,14 @@ describe("boardView with T3 Code's linked threads", () => {
     });
   });
 
-  it("never offers Launch on a ready card whose issue already has a thread", () => {
-    expect(cardFor("53", [shell("53")], true)?.launchable).toBe(false);
+  it("offers Launch beside the thread on a ready card, and on a claimed one only the thread", () => {
+    expect(cardFor("53", [shell("53")], true)).toMatchObject({
+      launchable: true,
+      thread: { threadId: "thread-53" },
+    });
+    expect(cardFor("54", [shell("54")])).toMatchObject({
+      launchable: false,
+      thread: { threadId: "thread-54" },
+    });
   });
 });
