@@ -1,0 +1,20 @@
+{
+  "issue": {
+    "issueId": "1",
+    "title": "Fix the thing",
+    "url": "",
+    "labels": ["ready-for-agent"],
+    "assignees": ["operator"],
+    "blockedByOpenCount": 0,
+    "subIssues": null,
+    "repo": "wildstar-emu",
+    "body": "The body.",
+    "state": "open",
+    "stateReason": null,
+    "parentIssueId": null,
+    "externalKey": null,
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "updatedAt": "2026-01-01T00:00:00.000Z",
+    "closedAt": null
+  }
+}
