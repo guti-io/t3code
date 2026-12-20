@@ -25,6 +25,7 @@ import { issueTrackerEnvironment } from "../../state/issueTrackers";
 import { useProjects, useServerConfigs } from "../../state/entities";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { JiraIcon, LinearIcon } from "../Icons";
+import { HARNESS_TRACKER, HarnessTrackerRow } from "./HarnessTrackerRow";
 import { cn } from "~/lib/utils";
 
 import { Badge } from "../ui/badge";
@@ -91,6 +92,25 @@ export function IssueTrackerSettings({ environmentId }: { readonly environmentId
   return (
     <SettingsSection id={searchableSetting("issue-trackers").id} title={title}>
       {trackers.flatMap((tracker) => {
+        if (tracker.tracker === HARNESS_TRACKER) {
+          const bindings = issueTrackerBindings(query.data);
+          return [
+            <HarnessTrackerRow
+              key={`${tracker.tracker}-${environmentId}`}
+              environmentId={environmentId}
+              tracker={tracker}
+              bindings={bindings}
+            >
+              <ProjectBindings
+                environmentId={environmentId}
+                tracker={tracker}
+                bindings={bindings}
+                refreshing={query.isPending}
+                refreshFailed={query.error !== null}
+              />
+            </HarnessTrackerRow>,
+          ];
+        }
         const added = accounts.filter((account) => account.tracker === tracker.tracker);
         // Another account is added from the first one's row, which stays while any is connected.
         const canAddAccount = canAddAccounts && (tracker.connected || added.length > 0);
