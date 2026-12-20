@@ -93,17 +93,18 @@ export function IssueTrackerSettings({ environmentId }: { readonly environmentId
     <SettingsSection id={searchableSetting("issue-trackers").id} title={title}>
       {trackers.flatMap((tracker) => {
         if (tracker.tracker === HARNESS_TRACKER) {
+          const bindings = issueTrackerBindings(query.data);
           return [
             <HarnessTrackerRow
               key={`${tracker.tracker}-${environmentId}`}
               environmentId={environmentId}
               tracker={tracker}
-              bindings={issueTrackerBindings(query.data)}
+              bindings={bindings}
             >
               <ProjectBindings
                 environmentId={environmentId}
                 tracker={tracker}
-                bindings={issueTrackerBindings(query.data)}
+                bindings={bindings}
                 refreshing={query.isPending}
                 refreshFailed={query.error !== null}
               />

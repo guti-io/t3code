@@ -410,13 +410,14 @@ describe("the vendored fixtures", () => {
 
   /**
    * With a harness checkout at hand (`HARNESS_REPO=/path/to/workflow-harness`), each vendored copy
-   * must also be byte for byte the harness's current one.
+   * must also hold exactly what the harness's current one does. Compared as JSON, because this
+   * repo's formatter rewraps the vendored files.
    */
   it.skipIf(process.env["HARNESS_REPO"] === undefined)("match the harness's own copies", () => {
     const theirs = NodePath.join(process.env["HARNESS_REPO"]!, "test", "fixtures", "tracker-http");
     for (const name of Object.keys(SHAPES)) {
-      expect(NodeFS.readFileSync(NodePath.join(FIXTURES, `${name}.json`), "utf8"), name).toBe(
-        NodeFS.readFileSync(NodePath.join(theirs, `${name}.json`), "utf8"),
+      expect(fixture(name), name).toEqual(
+        JSON.parse(NodeFS.readFileSync(NodePath.join(theirs, `${name}.json`), "utf8")),
       );
     }
   });
