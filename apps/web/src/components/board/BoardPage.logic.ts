@@ -288,9 +288,9 @@ function toView(
       card.labels.includes("spec") && card.subIssues && card.subIssues.total > 0
         ? { closed: card.subIssues.completed, total: card.subIssues.total }
         : null,
-    // A loaded thread on the issue means it was launched already, whatever its claim says now.
+    // No linked-thread check: the harness's claim on launch is what stops a second one, and a
+    // linked thread may only have filed or discussed the issue.
     launchable:
-      thread === null &&
       LAUNCHABLE_STAGES.includes(card.stage) &&
       (cardTone === "ready" || cardTone === "ready-paired"),
     thread,
